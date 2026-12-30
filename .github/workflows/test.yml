@@ -1,0 +1,33 @@
+name: 시험
+
+on:
+  push:
+    paths: ["**.py", "**.swift", "**.json", "requirements.txt", ".github/workflows/test.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: ${{ !github.event.repository.private }}   # 비공개 저장소에서는 사용 시간이 들어 돌리지 않는다
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install uv
+      - run: uv venv --python 3.12 env
+      - run: uv pip install --python env -r requirements.txt scikit-image
+      - name: 설치부터 내보내기까지 (윈도우)
+        if: runner.os == 'Windows'
+        run: env\Scripts\python.exe tests\smoke.py
+      - name: 설치부터 내보내기까지 (맥)
+        if: runner.os != 'Windows'
+        run: env/bin/python tests/smoke.py
