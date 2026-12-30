@@ -1,0 +1,81 @@
+"""처음 한 번: 분석 모델을 받고(약 215MB) 맥 Vision 도우미를 만든 뒤, 사진 폴더와 설정이 맞는지 알려 준다.
+실행: env/bin/python -B setup.py          이미 받은 모델은 건너뛴다"""
+import collections
+import hashlib
+import json
+import pathlib
+import platform
+import shutil
+import subprocess
+import urllib.request
+
+ROOT = pathlib.Path(__file__).parent.resolve()
+MODELS = json.loads((ROOT / "models.json").read_text(encoding="utf8"))
+
+
+def stop(reason):
+    raise SystemExit(reason)
+
+
+def fingerprint(path):
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
+
+
+def get_model(model):
+    target = ROOT / "models" / model["name"]
+    if target.is_file() and fingerprint(target) == model["sha256"]:
+        return print(f"  {model['name']}: 이미 있음")
+    print(f"  {model['name']}: {model['megabytes']}MB 받는 중", flush=True)
+    arriving = target.with_suffix(".받는중")
+    with urllib.request.urlopen(model["url"], timeout=60) as remote, arriving.open("wb") as local:
+        shutil.copyfileobj(remote, local, 1 << 20)
+    if fingerprint(arriving) != model["sha256"]:
+        arriving.unlink()
+        stop(f"{model['name']} 파일이 예상과 다릅니다. 인터넷 연결을 확인하고 다시 실행하세요")
+    arriving.replace(target)
+
+
+def build_helper():
+    command = ["swiftc", "-O", ROOT / "faces.swift", "-o", ROOT / "bin" / "faces"]
+    result = subprocess.run(command, capture_output=True, text=True)
+    if result.returncode:
+        stop("맥 Vision 도우미를 만들지 못했습니다\n" + result.stderr)
+
+
+def report():
+    """폴더별 장수와 카메라를 보여 주고, 설정에 적힌 폴더가 실제로 있는지 본다."""
+    from common import SRC, config, index
+    if not SRC.is_dir():
+        stop(f"설치는 끝났지만 사진 폴더가 없습니다: {SRC}\nsections.json 의 photos 를 고치세요")
+    settings, photos = config(), index().values()
+    folders, cameras = (collections.Counter(photo[key] for photo in photos) for key in ("folder", "cam"))
+    wanted = {folder for section in settings["sections"] for folder in section.get("folders", [])}
+    print(f"사진 {len(photos)}장, 섹션 장수 합계 {sum(section['target'] for section in settings['sections'])}/{settings['total']}")
+    for name, count in cameras.most_common():
+        print(f"  카메라 {name or '(정보 없음)'}: {count}장")
+    for name, count in sorted(folders.items()):
+        print(f"  폴더 {name}: {count}장" + ("" if name in wanted else "  <- 어느 섹션에도 없음"))
+    absent = sorted(wanted - folders.keys())
+    if absent:
+        stop("설정에 적혔지만 없는 폴더: " + " / ".join(absent) + "\nsections.json 의 folders 를 고친 뒤 다시 실행하세요")
+    print("준비 완료")
+
+
+def main():
+    if platform.system() != "Darwin" or int(platform.mac_ver()[0].partition(".")[0]) < 15:
+        stop("macOS 15 이상에서만 됩니다(맥 내장 Vision 의 미적 점수를 씁니다)")
+    if shutil.which("swiftc") is None:
+        stop("swiftc 가 없습니다. 터미널에서 xcode-select --install 을 실행해 개발자 도구를 먼저 설치하세요")
+    for folder in ("models", "bin"):
+        (ROOT / folder).mkdir(exist_ok=True)
+    print("분석 모델")
+    for model in MODELS:
+        get_model(model)
+    build_helper()
+    from vision import encoder
+    encoder.phrases(["a photo"])
+    report()
+
+
+main()

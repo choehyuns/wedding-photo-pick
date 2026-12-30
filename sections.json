@@ -1,0 +1,313 @@
+{
+ "photos": "본식 사진",
+ "output": "보정본_80장",
+ "camera_names": {
+  "Canon EOS R3": "캐논",
+  "ILCE-7M4": "소니"
+ },
+ "total": 80,
+ "candidate_factor": 3,
+ "clock_offset": {
+  "Canon EOS R3": -48,
+  "window": 8
+ },
+ "sections": [
+  {
+   "id": "cover",
+   "part": "표지",
+   "name": "메인 웰컴 컷",
+   "target": 1,
+   "from_all": true,
+   "hint": "전체에서 가장 잘 나온 투샷",
+   "cand_min": 6,
+   "pool": {
+    "want": [
+     "a beautiful wedding portrait of a bride and groom together",
+     "a bride and groom smiling at the camera"
+    ],
+    "avoid": [
+     "a large group photo",
+     "an empty wedding hall",
+     "a bride alone",
+     "people sitting at tables"
+    ],
+    "faces": [
+     2,
+     2
+    ],
+    "top": 160
+   }
+  },
+  {
+   "id": "rings",
+   "part": "식전",
+   "name": "반지 디테일",
+   "target": 1,
+   "folders": [
+    "식전"
+   ],
+   "hint": "'식전' 바로 아래 6장"
+  },
+  {
+   "id": "bride_room",
+   "part": "식전",
+   "name": "신부대기실",
+   "target": 13,
+   "folders": [
+    "식전/신부대기실"
+   ],
+   "hint": "신부 독사진, 투샷, 가족·친구",
+   "scenes": {
+    "신부 독사진": [
+     "a portrait of a bride alone"
+    ],
+    "투샷": [
+     "a wedding portrait of a bride and groom together"
+    ],
+    "가족·친구": [
+     "a bride with her friends",
+     "a bride with family members"
+    ],
+    "소품·디테일": [
+     "a wedding bouquet",
+     "a close-up of a wedding dress detail"
+    ]
+   }
+  },
+  {
+   "id": "lobby",
+   "part": "식전",
+   "name": "로비·하객맞이",
+   "target": 6,
+   "folders": [
+    "식전/하객맞이"
+   ],
+   "hint": "신랑 독사진, 양가 혼주, 포토테이블",
+   "scenes": {
+    "신랑 독사진": [
+     "a portrait of a groom alone in a suit"
+    ],
+    "혼주·하객": [
+     "parents in hanbok greeting wedding guests",
+     "people greeting each other in a lobby"
+    ],
+    "포토테이블": [
+     "framed wedding photos on a table",
+     "flower decorations on a table"
+    ]
+   }
+  },
+  {
+   "id": "parents_in",
+   "part": "본식",
+   "name": "양가 부모님 입장·화촉점화",
+   "target": 4,
+   "folders": [
+    "본식/양가부모님 입장, 화촉점화"
+   ],
+   "scenes": {
+    "입장": [
+     "two mothers in hanbok walking down the aisle",
+     "parents walking down a wedding aisle"
+    ],
+    "화촉점화": [
+     "women in hanbok lighting candles"
+    ]
+   }
+  },
+  {
+   "id": "groom_in",
+   "part": "본식",
+   "name": "신랑 입장",
+   "target": 3,
+   "folders": [
+    "본식/신랑입장"
+   ]
+  },
+  {
+   "id": "bride_in",
+   "part": "본식",
+   "name": "신부 입장",
+   "target": 5,
+   "folders": [
+    "본식/신부입장"
+   ],
+   "hint": "아버지와 입장, 신랑에게 인계",
+   "scenes": {
+    "아버지와 입장": [
+     "a father walking his daughter the bride down the aisle"
+    ],
+    "인계": [
+     "a father giving the bride's hand to the groom"
+    ],
+    "신랑신부": [
+     "a wedding portrait of a bride and groom together"
+    ],
+    "신부 독사진": [
+     "a bride alone in a veil"
+    ]
+   }
+  },
+  {
+   "id": "vows",
+   "part": "본식",
+   "name": "서약·성혼선언·반지교환",
+   "target": 4,
+   "folders": [
+    "본식/성혼선언문:혼인서약서:반지교환:주례"
+   ],
+   "scenes": {
+    "서약": [
+     "a bride and groom reading wedding vows from paper"
+    ],
+    "반지교환": [
+     "a groom putting a ring on a bride's finger"
+    ],
+    "주례·선언": [
+     "a man speaking at a podium with a microphone"
+    ],
+    "신랑신부": [
+     "a bride and groom standing at the altar"
+    ]
+   }
+  },
+  {
+   "id": "songs",
+   "part": "본식",
+   "name": "축가·축무·축사",
+   "target": 4,
+   "folders": [
+    "본식/축가:축사:감사영상"
+   ],
+   "hint": "지인과 신랑신부 반응",
+   "scenes": {
+    "공연·축사": [
+     "a person singing into a microphone",
+     "people dancing on stage",
+     "a person giving a speech"
+    ],
+    "신랑신부 반응": [
+     "a bride and groom laughing",
+     "a bride crying"
+    ],
+    "하객": [
+     "wedding guests sitting and watching"
+    ]
+   }
+  },
+  {
+   "id": "parents_bow",
+   "part": "본식",
+   "name": "부모님 인사·포옹",
+   "target": 4,
+   "folders": [
+    "본식/부모님 인사"
+   ],
+   "hint": "양가 2장씩",
+   "scenes": {
+    "포옹": [
+     "a bride hugging her mother",
+     "a groom hugging his parents"
+    ],
+    "인사": [
+     "a bride and groom bowing to parents"
+    ],
+    "부모님": [
+     "parents sitting in chairs wearing hanbok"
+    ]
+   }
+  },
+  {
+   "id": "march",
+   "part": "본식",
+   "name": "퇴장 행진·플라워 샤워",
+   "target": 8,
+   "folders": [
+    "본식/퇴장 행진",
+    "본식/플라워 샤워"
+   ],
+   "hint": "행진·만세·키스",
+   "scenes": {
+    "행진": [
+     "a bride and groom walking down the aisle"
+    ],
+    "만세": [
+     "a bride and groom raising their arms in celebration"
+    ],
+    "키스": [
+     "a bride and groom kissing"
+    ],
+    "플라워 샤워": [
+     "flower petals thrown over a bride and groom"
+    ]
+   }
+  },
+  {
+   "id": "group",
+   "part": "식후",
+   "name": "원판 단체·홀 연출",
+   "target": 16,
+   "folders": [
+    "식후/신랑신부",
+    "식후/혼주가족",
+    "식후/직계가족",
+    "식후/가족",
+    "식후/친구",
+    "식후/부케던지기",
+    "식후/홀 연출사진"
+   ]
+  },
+  {
+   "id": "banquet",
+   "part": "식후",
+   "name": "폐백·연회장",
+   "target": 10,
+   "folders": [
+    "식후/연회장"
+   ],
+   "scenes": {
+    "신랑신부": [
+     "a wedding portrait of a bride and groom together"
+    ],
+    "하객 인사": [
+     "a bride and groom greeting guests at tables"
+    ],
+    "케이크·건배": [
+     "a couple cutting a wedding cake",
+     "a couple toasting with champagne"
+    ],
+    "한복": [
+     "a couple in traditional korean hanbok"
+    ]
+   }
+  },
+  {
+   "id": "ending",
+   "part": "마지막",
+   "name": "엔딩 컷",
+   "target": 1,
+   "from_all": true,
+   "hint": "연회장 마무리나 퇴장 뒷모습",
+   "cand_min": 6,
+   "pool": {
+    "want": [
+     "a bride and groom walking away, seen from behind",
+     "a bride and groom at the end of the wedding party",
+     "a bride and groom waving goodbye"
+    ],
+    "avoid": [
+     "a large group photo",
+     "an empty wedding hall",
+     "a plate of food"
+    ],
+    "folders": [
+     "식후/연회장",
+     "본식/퇴장 행진",
+     "본식/플라워 샤워",
+     "식후/신랑신부"
+    ],
+    "top": 120
+   }
+  }
+ ]
+}
