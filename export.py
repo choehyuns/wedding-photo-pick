@@ -34,9 +34,8 @@ def export(state, cfg, idx, out):
     if out.exists(): raise SystemExit(f"이미 있는 폴더라 덮어쓰지 않았습니다: {out}")
     out.mkdir()
     rows = []
-    for i, s in enumerate(cfg["sections"], 1):
-        v = state["picks"].get(s["id"], [])
-        if not v: continue
+    for i, s in enumerate((s for s in cfg["sections"] if state["picks"].get(s["id"])), 1):   # 빈 섹션은 번호도 건너뛴다
+        v = state["picks"][s["id"]]
         d = out / f"{i:02d}_{safe(s['name'])}"; d.mkdir()
         for n, k in enumerate(v, 1):
             src = SRC / idx[k]["path"]; dst = d / src.name
