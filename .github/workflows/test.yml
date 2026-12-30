@@ -14,7 +14,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        # 깃허브의 맥은 붐벼서 배정받지 못할 때가 많다. 올릴 때는 윈도우만, 직접 실행(Run workflow)하면 맥까지 시험한다
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["windows-latest", "macos-latest"]' || '["windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
