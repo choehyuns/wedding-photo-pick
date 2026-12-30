@@ -82,7 +82,14 @@ def main(unsorted=False):
                 break
             except urllib.error.URLError:
                 time.sleep(1)
-        ask("act", {"do": "split_run" if unsorted else "runall"})
+        begin = {"do": "split_run" if unsorted else "runall"}
+        ask("act", begin)
+        ask("act", {"do": "stop"})   # 중간에 멈췄다가 이어서 한다
+        while (state := json.loads(ask("state")))["job"]["sec"]:
+            time.sleep(1)
+        assert state["job"]["stopped"] and not state["job"]["error"] and not state["have"], state["job"]
+        print("멈춤", state["job"]["stopped"], state["job"]["done"])
+        ask("act", begin)
         if unsorted:   # 장면 추천을 받고, 나누고 합치고 이름을 바꾼 뒤 고르기로 넘어간다
             while json.loads(ask("state"))["job"]["sec"]:
                 time.sleep(1)

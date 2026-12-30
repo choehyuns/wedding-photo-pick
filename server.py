@@ -13,7 +13,7 @@ SEC = {s["id"]: s for s in CFG["sections"]}
 STATE_F = WORK / "state.json"
 STATE = json.loads(STATE_F.read_text(encoding="utf8")) if STATE_F.exists() else dict(targets={s["id"]: s["target"] for s in CFG["sections"]}, picks={}, memo={}, saved=None)
 SPLIT = json.loads(SPLIT_F.read_text(encoding="utf8")) if SPLIT_F.exists() else dict(done=False, parts=[])
-RES, JOB = {}, dict(queue=[], all_done=0, all_total=0, all_t0=0, sec=None, done=0, total=0, note="", error="", t0=0, secs=0)
+RES, JOB = {}, dict(queue=[], all_done=0, all_total=0, all_t0=0, sec=None, done=0, total=0, note="", error="", t0=0, secs=0, halt=False, stopped=None, had=0, now_had=0)
 REV = [1]
 for k in SEC:
     f = WORK / f"result_{k}.json"
@@ -44,7 +44,20 @@ def save(what):
 def count(sec): return max(SEC[sec].get("cand_min", 0), CFG["candidate_factor"] * max(1, STATE["targets"][sec]))
 
 
+def halted(): return JOB["halt"]
+
+
+def already(ids):
+    """이어서 할 때, 전에 끝내 둔 장수. 남은 시간은 이번에 본 사진으로만 어림한다."""
+    n = len(DB.get(ids))
+    with L: JOB["had"] += n
+
+
+def watching(done, total): return "하던 사진까지만 마치고 멈추는 중" if halted() else "묶고 후보 고르는 중" if done == total else "얼굴·눈·초점·노출 보는 중"
+
+
 def work(sec, fresh):
+    """섹션 하나를 분석한다. 중간에 멈췄으면 False. 그때까지 본 사진은 남아 있어 다시 시작하면 이어서 한다."""
     ids = ids_of(sec); spec = SEC[sec].get("pool")
     if spec:   # 표지·엔딩은 이미 분석한 사진에서 추린다
         rows = DB.get(list(IDX)); ids = engine.pool(rows, IDX, spec); rows = {k: rows[k] for k in ids}; r = engine.pick(ids, rows, IDX, CFG, count(sec))
@@ -53,18 +66,30 @@ def work(sec, fresh):
         if fresh: DB.forget(ids)
         def on(done):
             rows = DB.get(ids); r = engine.pick(list(rows), rows, IDX, CFG, count(sec), SEC[sec].get("scenes"))
-            with L: RES[sec] = r; JOB.update(done=done, note="묶고 후보 고르는 중" if done == len(ids) else "얼굴·눈·초점·노출 보는 중", secs=round(time.time() - JOB["t0"], 1)); REV[0] += 1
-        engine.analyze(DB, IDX, ids, max(6, len(ids) // 50), on)
+            with L: RES[sec] = r; JOB.update(done=done, note=watching(done, len(ids)), secs=round(time.time() - JOB["t0"], 1)); REV[0] += 1
+        before = JOB["had"]; already(ids); JOB["now_had"] = JOB["had"] - before
+        engine.analyze(DB, IDX, ids, max(6, len(ids) // 50), on, halted)
+        if len(DB.get(ids)) < len(ids):   # 덜 본 결과는 버리고, 전에 끝낸 결과가 있으면 되돌린다
+            old = WORK / f"result_{sec}.json"
+            with L:
+                RES.pop(sec, None)
+                if old.exists(): RES[sec] = json.loads(old.read_text(encoding="utf8"))
+            return False
     save_json(WORK / f"result_{sec}.json", RES[sec])
+    return True
 
 
 def run(queue, fresh):
     """섹션을 차례로 분석한다. 한 섹션이 멈춰도 오류를 남기고 다음으로 넘어간다."""
     errors = []
     for sec in queue:
+        if halted(): JOB["stopped"] = JOB["stopped"] or sec; break
         n = len(ids_of(sec))
         with L: JOB.update(sec=sec, done=0, total=n, t0=time.time(), secs=0, note="준비 중", queue=JOB["queue"][1:]); REV[0] += 1
-        try: work(sec, fresh)
+        try:
+            if not work(sec, fresh):
+                with L: JOB.update(last=sec, stopped=sec); REV[0] += 1
+                break
         except Exception as e: traceback.print_exc(); errors.append(f"{SEC[sec]['name']}: {e}")
         with L: JOB.update(last=sec, secs=round(time.time() - JOB["t0"], 1), all_done=JOB["all_done"] + n, error=", ".join(errors)); REV[0] += 1
     with L: JOB.update(sec=None, queue=[], all_secs=round(time.time() - JOB["all_t0"], 1)); REV[0] += 1
@@ -75,10 +100,15 @@ def sort_all():
     ids = list(IDX)
     try:
         def on(done):
-            with L: JOB.update(done=done, note="얼굴·눈·초점·노출 보는 중", secs=round(time.time() - JOB["t0"], 1)); REV[0] += 1
-        engine.analyze(DB, IDX, ids, max(6, len(ids) // 200), on)
+            with L: JOB.update(done=done, note=watching(done, None), secs=round(time.time() - JOB["t0"], 1)); REV[0] += 1
+        already(ids); JOB["now_had"] = JOB["had"]
+        engine.analyze(DB, IDX, ids, max(6, len(ids) // 200), on, halted)
+        rows = DB.get(ids)
+        if len(rows) < len(ids):
+            with L: JOB.update(sec=None, last="_sort", stopped="_sort"); REV[0] += 1
+            return
         with L: JOB.update(note="장면 나누는 중"); REV[0] += 1
-        parts = scenes.propose(ids, engine.embs(ids, DB.get(ids)), [IDX[k]["t"] for k in ids], [IDX[k]["cam"] for k in ids])
+        parts = scenes.propose(ids, engine.embs(ids, rows), [IDX[k]["t"] for k in ids], [IDX[k]["cam"] for k in ids])
         with L: SPLIT.update(done=False, parts=parts); save_json(SPLIT_F, SPLIT)
     except Exception as e:
         traceback.print_exc()
@@ -87,7 +117,7 @@ def sort_all():
 
 
 def start(target, first, total, everything, args=()):
-    JOB.update(sec=first, done=0, total=total, error="", t0=time.time(), all_t0=time.time(), all_done=0, all_total=everything, secs=0, note="준비 중")
+    JOB.update(sec=first, done=0, total=total, error="", t0=time.time(), all_t0=time.time(), all_done=0, all_total=everything, secs=0, note="준비 중", halt=False, stopped=None, had=0, now_had=0)
     threading.Thread(target=target, args=args, daemon=True).start(); REV[0] += 1
 
 
@@ -121,6 +151,9 @@ def act_split(b):
 def act(b):
     """화면에서 온 동작 하나. 돌려주는 msg 는 화면에 잠깐 보인다."""
     a, sec, k = b.get("do"), b.get("sec"), b.get("id")
+    if a == "stop":
+        if JOB["sec"]: JOB.update(halt=True, note=watching(0, None)); REV[0] += 1
+        return {}
     if str(a).startswith("split_"): return act_split(b) if CFG.get("unsorted") else dict(error="장면별 폴더를 쓰고 있습니다")
     if sec is not None and sec not in SEC: return dict(error="없는 섹션입니다")
     if k is not None and k not in IDX: return dict(error="없는 사진입니다")
@@ -152,7 +185,7 @@ def act(b):
         if JOB["sec"]: return dict(error="이미 분석하고 있습니다")
         q = [sec] if a == "run" else sorted((s for s in SEC if s not in RES or SEC[s].get("pool")), key=lambda s: bool(SEC[s].get("pool")))
         if a == "run" and SEC[sec].get("pool") and not all(s in RES for s in SEC if not SEC[s].get("pool")): return dict(error="이 섹션은 전체 분석 뒤에 후보를 뽑습니다")
-        JOB.update(sec=q[0], queue=q, done=0, total=len(ids_of(q[0])), error="", t0=time.time(), all_t0=time.time(), all_done=0, all_total=sum(len(ids_of(s)) for s in q), secs=0, note="준비 중")
+        JOB.update(sec=q[0], queue=q, done=0, total=len(ids_of(q[0])), error="", t0=time.time(), all_t0=time.time(), all_done=0, all_total=sum(len(ids_of(s)) for s in q), secs=0, note="준비 중", halt=False, stopped=None, had=0, now_had=0)
         if b.get("fresh"): RES.pop(sec, None)
         threading.Thread(target=run, args=(q, bool(b.get("fresh"))), daemon=True).start(); REV[0] += 1; return {}
     else: return dict(error="모르는 동작입니다")

@@ -161,6 +161,7 @@ kbd { font: inherit; font-size: 12px; opacity: .75; margin-left: 7px }
   <span class="total num"><b id="got"></b> <span class="soft">장 고름</span></span>
   <span class="num" id="sum"></span>
   <button id="runall"></button>
+  <button id="stop" hidden></button>
   <span class="soft push" id="saved" aria-live="polite"></span>
 </header>
 <nav id="nav" aria-label="장면"></nav>
@@ -289,7 +290,9 @@ function drawHeader() {
   run.hidden = splitting() || !J.sec && !rest
   run.disabled = !!J.sec
   run.className = J.sec ? 'num' : 'go'
-  run.textContent = J.sec ? `${done} / ${J.all_total}장 분석` + (done > 40 ? `, 약 ${Math.max(1, Math.ceil(spent / done * (J.all_total - done) / 60))}분 남음` : '') : `남은 ${rest}개 장면 분석`
+  stopButton(at('stop'), J)
+  at('stop').hidden = !J.sec || splitting() || mode == 'scene' && J.sec == cur   // 진행 막대가 보이면 그 안의 버튼을 쓴다
+  run.textContent = J.sec ? `${done} / ${J.all_total}장 분석` + (done - J.had > 40 ? `, 약 ${Math.max(1, Math.ceil(spent / (done - J.had) * (J.all_total - done) / 60))}분 남음` : '') : `남은 ${rest}개 장면 분석`
 }
 function drawNav() {
   const nav = at('nav'), y = nav.scrollTop, x = nav.scrollLeft
@@ -307,10 +310,16 @@ function drawNav() {
   }
   nav.scrollTop = y; nav.scrollLeft = x
 }
+function stopButton(node, J) {
+  node.textContent = J.halt ? '멈추는 중' : '분석 중단'
+  node.disabled = J.halt
+  node.onclick = () => act({ do: 'stop' })
+  return node
+}
 function progress(parent, J, text) {
-  const box = make('div', parent, { className: 'bar', role: 'status' }), left = J.done ? J.secs / J.done * (J.total - J.done) : 0
+  const box = make('div', parent, { className: 'bar', role: 'status' }), seen = J.done - J.now_had, left = seen > 0 ? J.secs / seen * (J.total - J.done) : 0
   const wait = left > 90 ? `약 ${Math.ceil(left / 60)}분 남음` : left > 1 ? `약 ${Math.ceil(left)}초 남음` : ''
-  make('div', box, { className: 'num' }, make('b', null, { textContent: J.error ? '분석이 멈췄습니다: ' + J.error : `${J.total}장 중 ${J.done}장 분석` }), make('span', null, { className: 'soft', textContent: J.error ? '' : [text, wait].filter(Boolean).join(', ') }))
+  make('div', box, { className: 'num' }, make('b', null, { textContent: J.error ? '분석이 멈췄습니다: ' + J.error : J.stopped ? `${J.total}장 중 ${J.done}장까지 분석하고 멈췄습니다. 이어서 할 수 있습니다.` : `${J.total}장 중 ${J.done}장 분석` }), make('span', null, { className: 'soft', textContent: J.error ? '' : [text, J.halt ? '' : wait].filter(Boolean).join(', ') }), J.sec ? stopButton(make('button', null, { data: { key: 'stop' } }), J) : '')
   make('span', box, { className: 'gauge' }, make('u', null, { style: `width:${100 * J.done / (J.total || 1)}%` }))
 }
 
@@ -323,17 +332,17 @@ function drawScene(main) {
   make('b', step, { textContent: goal })
   button(step, '+', () => act({ do: 'target', sec: cur, n: goal + 1 }), { ariaLabel: '목표 늘리기' })
   if (R.cands.length && !running) button(head, '한 장씩 보며 고르기', startRun, { className: 'go' })
-  const canRun = s.folders || allAnalyzed(), analyze = fresh => { if (fresh) arrived = new Set(); tab = 'cand'; act({ do: 'run', sec: cur, fresh: fresh && !!s.folders }) }
-  if (canRun && !S.have[cur]) button(head, '분석 시작', () => analyze(true), { className: 'go', disabled: !!J.sec })
+  const canRun = s.folders || allAnalyzed(), analyze = (fresh, all) => { if (all) arrived = new Set(); tab = 'cand'; act({ do: 'run', sec: cur, fresh: fresh && !!s.folders }) }
+  if (canRun && !S.have[cur]) button(head, J.stopped == cur ? '이어서 분석' : '분석 시작', () => analyze(false, true), { className: 'go', disabled: !!J.sec })
   else if (canRun || B.scenes) {
     const list = make('div', make('details', head, { className: 'more' }, make('summary', null, { textContent: '다시 하기' })))
     if (canRun && R.cands.length != Math.min(wanted(), R.groups.length)) button(list, '바뀐 목표로 후보 다시 뽑기', () => analyze(false), { disabled: !!J.sec })
-    if (canRun) button(list, '이 장면 처음부터 분석', () => analyze(true), { disabled: !!J.sec })
+    if (canRun) button(list, '이 장면 처음부터 분석', () => analyze(true, true), { disabled: !!J.sec })
     if (B.scenes) button(list, '장면 다시 나누기', () => act({ do: 'split_again' }), { disabled: !!J.sec })
   }
   const later = s.folders || S.have[cur] ? '' : '후보는 모든 장면을 분석한 뒤에 뽑습니다. 지금은 전체 사진에서 직접 고를 수 있습니다.'
   if (s.hint || later) make('p', head, { textContent: [s.hint, later].filter(Boolean).join('. ') })
-  if (running || J.last == cur && J.error) progress(main, J, J.note)
+  if (running || J.last == cur && (J.error || J.stopped == cur)) progress(main, J, J.stopped ? '' : J.note)
 
   const title = make('h3', main, {}, `고른 사진 ${P.length} / ${goal}`)
   if (P.length < goal && R.cands.length && !running) button(title, '추천으로 빈칸 채우기', () => act({ do: 'fill', sec: cur }))
@@ -424,9 +433,9 @@ function drawSplit(main) {
   const J = S.job, running = J.sec == '_sort', ready = S.split.ready && !running
   const head = make('div', main, { className: 'head' }, make('h2', null, { textContent: '장면 나누기' }))
   if (ready) button(head, '이대로 고르기 시작', async () => { if (await act({ do: 'split_done' })) location.reload() }, { className: 'go', disabled: !!J.sec })
-  else if (!running) button(head, '분석 시작', () => act({ do: 'split_run' }), { className: 'go' })
+  else if (!running) button(head, J.stopped ? '이어서 분석' : '분석 시작', () => act({ do: 'split_run' }), { className: 'go' })
   make('p', head, { textContent: S.split.ready ? '찍은 시각과 내용으로 나눈 추천입니다. 이름이 틀린 구간은 바꾸고, 두 장면이 섞인 구간은 펼쳐서 나누세요. 사진 파일은 옮기지 않습니다.' : '사진이 장면별로 나뉘어 있지 않아 먼저 장면을 나눕니다. 모든 사진을 분석한 뒤 구간과 이름을 추천합니다.' })
-  if (running || J.last == '_sort' && J.error) progress(main, J, J.note)
+  if (running || J.last == '_sort' && (J.error || J.stopped)) progress(main, J, J.stopped ? '' : J.note)
   if (!ready) return
   const count = {}
   for (const p of PARTS) count[p.scene] = (count[p.scene] || 0) + p.ids.length
