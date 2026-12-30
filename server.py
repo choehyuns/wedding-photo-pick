@@ -1,6 +1,7 @@
 """선택 화면. 이 컴퓨터 안(127.0.0.1)에서만 열리고, 주소에 든 열쇠가 있어야 한다. 원본은 읽기만 한다.
-실행: env/bin/python -B server.py"""
-import json, secrets, shutil, sys, threading, time, traceback
+실행: python -B server.py          주소를 출력한다
+      python -B server.py --open   브라우저도 연다. 이미 켜져 있으면 화면만 연다"""
+import json, secrets, shutil, sys, threading, time, traceback, urllib.request, webbrowser
 sys.dont_write_bytecode = True
 import engine
 from vision import fit, open_photo, to_jpeg
@@ -25,7 +26,7 @@ def save(what):
     """누를 때마다 저장한다. 직전 상태는 state.bak.json, 누른 기록은 history.jsonl 에 남는다."""
     if STATE_F.exists(): shutil.copyfile(STATE_F, WORK / "state.bak.json")
     STATE["saved"] = time.strftime("%H:%M:%S"); save_json(STATE_F, STATE); REV[0] += 1
-    with open(WORK / "history.jsonl", "a", encoding="utf8") as h: h.write(json.dumps(dict(at=time.strftime("%F %T"), **what), ensure_ascii=False) + "\n")
+    with open(WORK / "history.jsonl", "a", encoding="utf8") as h: h.write(json.dumps(dict(at=time.strftime("%Y-%m-%d %H:%M:%S"), **what), ensure_ascii=False) + "\n")
 
 
 def count(sec): return max(SEC[sec].get("cand_min", 0), CFG["candidate_factor"] * max(1, STATE["targets"][sec]))
@@ -135,13 +136,24 @@ def receive(sent):
     with L: return Reply.data(act(sent))
 
 
+def already_open():
+    """켜져 있는 화면의 주소. 없으면 None."""
+    try:
+        address = (WORK / "url.txt").read_text()
+        with urllib.request.urlopen(address + "state", timeout=3): return address
+    except (OSError, ValueError): return None
+
+
 def main():
+    show = "--open" in sys.argv
+    if show and (address := already_open()): webbrowser.open(address); return
     saved = WORK / "key"
     if not saved.exists(): saved.write_text(secrets.token_hex(16))
     pages = {"": show_screen, "boot": show_boot, "state": show_state, "section": show_section} | {size: photo_page(size) for size in ("orig", "prev", "thumb")}
     server, address = Site(saved.read_text(), pages, receive).open(preferred=8780)
     (WORK / "url.txt").write_text(address)
     print(f"선택 화면: {address}", flush=True)
+    if show: webbrowser.open(address)
     server.serve_forever()
 
 

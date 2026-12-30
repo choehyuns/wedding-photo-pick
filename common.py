@@ -1,5 +1,7 @@
 """경로·설정·저장소. 원본 폴더는 읽기만 한다. 만드는 파일은 모두 이 폴더의 work 안에 둔다."""
-import datetime, json, os, pathlib, sqlite3, threading, unicodedata
+import datetime, json, os, pathlib, sqlite3, sys, threading, unicodedata
+
+for stream in (sys.stdout, sys.stderr): stream.reconfigure(encoding="utf8", errors="replace")   # 윈도우 명령 창에서 한글 때문에 멈추지 않게
 
 HERE = pathlib.Path(__file__).resolve().parent
 CFG0 = json.loads((HERE / "sections.json").read_text(encoding="utf8"))
@@ -36,7 +38,7 @@ def index():
             except (KeyError, ValueError): t = os.path.getmtime(p)   # 찍은 시각이 없으면 파일 시각으로 대신한다
             cam = str(e.get(272, "")).strip()
             size = im.size[::-1] if e.get(274, 1) >= 5 else im.size   # 옆으로 누워 저장된 사진
-            out[k] = dict(path=os.path.relpath(p, SRC), folder=nfc(os.path.relpath(d, SRC)), cam=cam, t=t + off.get(cam, 0), shot=datetime.datetime.fromtimestamp(t).strftime("%H:%M:%S"), w=size[0], h=size[1])
+            out[k] = dict(path=os.path.relpath(p, SRC), folder=nfc(pathlib.Path(d).relative_to(SRC).as_posix()), cam=cam, t=t + off.get(cam, 0), shot=datetime.datetime.fromtimestamp(t).strftime("%H:%M:%S"), w=size[0], h=size[1])
     save_json(f, out)
     return out
 

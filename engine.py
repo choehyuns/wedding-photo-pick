@@ -1,15 +1,16 @@
 """사진 분석 → 연사·겹침 묶기 → 대표 → 후보. 인터넷을 쓰지 않는다."""
-import collections, json, subprocess, threading
+import collections, json, threading
 from concurrent.futures import ThreadPoolExecutor
 
 import cv2
 import numpy as np
 
-from common import HERE, PREV, SRC, WORK
-from vision import encoder, fit, open_photo, outline, to_jpeg
+from common import PREV, SRC
+from faces import choose
+from vision import MODEL_DIR, encoder, fit, open_photo, outline, to_jpeg
 
 cv2.setNumThreads(2)
-TILE, local = 384, threading.local()
+local, reader = threading.local(), choose()
 
 def embs(ids, rows): return np.stack([np.frombuffer(rows[k][2], np.float32) for k in ids])
 
@@ -36,19 +37,16 @@ def detail(g):
     return float(cv2.Laplacian(g, cv2.CV_32F).var() / (g.var() + 25))
 
 
-def mac_vision(prev, strip):
-    """맥 내장 Vision 도우미(bin/faces). 스레드마다 하나씩 띄워 두고 계속 쓴다."""
-    if getattr(local, "p", None) is None or local.p.poll() is not None:
-        local.p = subprocess.Popen([str(HERE / "bin/faces")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf8")
-    local.p.stdin.write(f"{prev}\t{strip}\n"); local.p.stdin.flush()
-    return json.loads(local.p.stdout.readline())
+NICE, POOR = "a beautiful, well composed professional photo", "a blurry, badly framed snapshot"
 
 
 def find_faces(image):
     """YuNet 얼굴 찾기. 한 줄에 왼쪽, 위, 폭, 높이, 눈·코·입 자리 10개, 확신도가 들어 있다."""
     size = image.shape[1::-1]
     finder = getattr(local, "finder", None)
-    if finder is None: finder = local.finder = cv2.FaceDetectorYN.create(model=str(HERE / "models/face.onnx"), config="", input_size=size, score_threshold=.6)
+    if finder is None:
+        model = np.frombuffer((MODEL_DIR / "face.onnx").read_bytes(), np.uint8)   # 윈도우에서 경로에 한글이 있어도 열리게 내용으로 넘긴다
+        finder = local.finder = cv2.FaceDetectorYN.create("onnx", model, np.empty(0, np.uint8), size, score_threshold=.6)
     finder.setInputSize(size)
     _, found = finder.detect(image)
     return [] if found is None else found
@@ -59,7 +57,7 @@ def look(k, m):
     im = open_photo(SRC / m["path"]); H, W = im.shape[:2]
     pv = fit(im, 2048); h, w = pv.shape[:2]; prev = PREV / f"{k}.jpg"; prev.write_bytes(to_jpeg(pv, 88))
     det = sorted(find_faces(pv), key=lambda b: -b[3])[:40]
-    faces, tiles, s = [], [], W / w
+    faces, boxes, marks, s = [], [], [], W / w
     for b in det:
         x, y, bw, bh = [float(v) * s for v in b[:4]]
         a, c = max(0, int(y)), max(0, int(x)); f = im[a:int(y + bh), c:int(x + bw)]
@@ -67,16 +65,12 @@ def look(k, m):
         g = cv2.cvtColor(f, cv2.COLOR_BGR2GRAY); core = g[int(g.shape[0] * .15):int(g.shape[0] * .85), int(g.shape[1] * .15):int(g.shape[1] * .85)]
         faces.append(dict(box=[round(v, 4) for v in (x / W, y / H, bw / W, bh / H)], px=int(bh), yn=round(float(b[14]), 2),
                           sharp=detail(cv2.resize(g, (160, 200), interpolation=cv2.INTER_AREA)), luma=float(core.mean()), clip=float((core > 250).mean())))
-        side = int(2 * max(bw, bh)); t = cv2.getRectSubPix(im, (side, side), (x + bw / 2, y + bh / 2)) if side < min(H, W) else pv
-        tiles.append(cv2.resize(t, (TILE, TILE), interpolation=cv2.INTER_AREA if side > TILE else cv2.INTER_CUBIC))
-    strip = "-"
-    if tiles: strip = WORK / "tmp" / f"{threading.get_ident()}.jpg"; strip.write_bytes(to_jpeg(np.hstack(tiles), 95))
-    v = mac_vision(prev, strip)
-    if "error" in v: raise ValueError(f"{k}: {v['error']}")
+        boxes.append((x, y, bw, bh)); marks.append(np.asarray(b[4:14], np.float64).reshape(5, 2) * s)
+    v = reader.review(im, prev, boxes, marks)
     for f, x in zip(faces, v["faces"]): f["v"] = x
     g = cv2.cvtColor(pv, cv2.COLOR_BGR2GRAY)
     cells = sorted(detail(c) for r in np.array_split(g, 8) for c in np.array_split(r, 8, 1))
-    js = dict(faces=faces, humans=len(v["humans"]), aes=v.get("aes", 0), sharp=float(np.mean(cells[-8:])), luma=float(g.mean()), clip=float((g > 252).mean()), dark=float((g < 12).mean()))
+    js = dict(faces=faces, humans=v["humans"], aes=v["aes"], sharp=float(np.mean(cells[-8:])), luma=float(g.mean()), clip=float((g > 252).mean()), dark=float((g < 12).mean()))
     return js, encoder.prepare(pv), outline(pv), to_jpeg(fit(pv, 560), 82)
 
 
@@ -89,13 +83,12 @@ def analyze(store, idx, ids, step=8, on=lambda done: None, stop=lambda: False):
             if stop(): break
             part = todo[i:i + step]; L = list(ex.map(lambda k: look(k, idx[k]), part))
             V = encoder.photos([x[1] for x in L])
+            for x, taste in zip(L, V @ (encoder.phrases([NICE]) - encoder.phrases([POOR]))[0]):
+                if x[0]["aes"] is None: x[0]["aes"] = float(taste)   # 맥 Vision 이 없으면 문장과 비교해 어림한다
             store.put([(k, json.dumps(x[0]), v.tobytes(), x[2].tobytes()) for k, x, v in zip(part, L, V)], [(k, x[3]) for k, x in zip(part, L)])
             on(len(have) + i + len(part))
-        def bye():
-            p = getattr(local, "p", None)
-            if p: p.stdin.close(); p.wait(5); local.p = None
         gate = threading.Barrier(5)   # 다섯 스레드가 각자 자기 도우미를 끄게 한다
-        list(ex.map(lambda _: (gate.wait(10), bye()), range(5)))
+        list(ex.map(lambda _: (gate.wait(10), reader.close()), range(5)))
 
 
 # ---------- 판정 ----------
@@ -105,8 +98,10 @@ EYE_SHUT, EYE_LOW, MIN_PX = .10, .135, 70   # 눈 벌어짐 기준과, 눈을 �
 def eyes(f):
     """뜸 / 감음 / 모름. 두 판정기(윤곽, Core Image)가 함께 감았다고 할 때만 '감음'."""
     v = f.get("v")
-    if not v or f["px"] < MIN_PX or min(v["L"], v["R"]) < 0: return "모름"
+    if not v or f["px"] < MIN_PX: return "모름"
+    if "shut" in v: return "감음" if v["shut"] >= .7 else "모름" if v["shut"] >= .2 else "뜸"
     o, ci = max(v["L"], v["R"]) if abs(v["yaw"]) > .5 else (v["L"] + v["R"]) / 2, v.get("ci")
+    if min(v["L"], v["R"]) < 0: return "모름"
     shut = bool(ci and ci[0] and ci[1])
     if shut and o < EYE_LOW: return "감음"
     if shut or o < EYE_SHUT: return "모름"

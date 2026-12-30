@@ -2,6 +2,7 @@
 import dataclasses
 import hmac
 import json
+import os
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qsl, unquote, urlsplit
@@ -27,6 +28,11 @@ class Reply:
 
 
 MISSING = Reply.data({}, HTTPStatus.NOT_FOUND)
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = os.name != "nt"   # 윈도우에서는 켜 두면 쓰고 있는 번호를 빼앗는다
 
 
 class Site:
@@ -80,7 +86,7 @@ class Site:
 
         for port in (preferred, 0):   # 쓰던 번호가 차 있으면 빈 번호를 받는다
             try:
-                server = ThreadingHTTPServer((LOCAL, port), Visitor)
+                server = Server((LOCAL, port), Visitor)
                 return server, f"http://{LOCAL}:{server.server_port}/{self.secret}/"
             except OSError:
                 if not port:

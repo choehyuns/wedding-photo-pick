@@ -1,12 +1,17 @@
 """확정한 사진을 섹션별로 복사하고 업체용 CSV 를 만든 뒤 원본과 대조한다. 원본은 읽기만 하고, 이미 있는 폴더에는 쓰지 않는다.
 실행: python -B export.py            검사만 한다
       python -B export.py --write    보정본_80장 폴더를 만든다"""
-import csv, hashlib, json, pathlib, shutil, sys
+import csv, hashlib, json, re, shutil, sys
 from common import HERE, SRC, WORK, config, index
 
 
 def digest(p):
     with open(p, "rb") as f: return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def safe(name):
+    """윈도우에서 폴더 이름에 쓸 수 없는 글자를 바꾼다."""
+    return re.sub(r'[\\/:*?"<>|\x00-\x1f]', "-", name).rstrip(". ") or "섹션"
 
 
 def check(state, cfg, idx):
@@ -32,7 +37,7 @@ def export(state, cfg, idx, out):
     for i, s in enumerate(cfg["sections"], 1):
         v = state["picks"].get(s["id"], [])
         if not v: continue
-        d = out / f"{i:02d}_{s['name']}"; d.mkdir()
+        d = out / f"{i:02d}_{safe(s['name'])}"; d.mkdir()
         for n, k in enumerate(v, 1):
             src = SRC / idx[k]["path"]; dst = d / src.name; shutil.copy2(src, dst)
             if digest(src) != digest(dst): raise SystemExit(f"복사본이 원본과 다릅니다: {dst}")

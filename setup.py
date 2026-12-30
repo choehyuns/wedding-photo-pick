@@ -1,5 +1,6 @@
-"""처음 한 번: 분석 모델을 받고(약 215MB) 맥 Vision 도우미를 만든 뒤, 사진 폴더와 설정이 맞는지 알려 준다.
-실행: env/bin/python -B setup.py          이미 받은 모델은 건너뛴다"""
+"""처음 한 번: 분석 모델을 받고(약 215MB) 사진 폴더와 설정이 맞는지 알려 준다.
+맥에서는 더 정확한 Vision 도우미도 만든다.
+실행: python -B setup.py          이미 받은 모델은 건너뛴다"""
 import collections
 import hashlib
 import json
@@ -37,10 +38,16 @@ def get_model(model):
 
 
 def build_helper():
+    """맥 전용. 만들 수 없으면 윈도우와 같은 방법으로 판정한다."""
+    if platform.system() != "Darwin":
+        return print("얼굴 판정: 공통 모델")
+    if int(platform.mac_ver()[0].partition(".")[0]) < 15 or shutil.which("swiftc") is None:
+        return print("얼굴 판정: 공통 모델 (macOS 15 이상에서 xcode-select --install 을 하고 다시 실행하면 더 정확한 맥 Vision 을 씁니다)")
     command = ["swiftc", "-O", ROOT / "faces.swift", "-o", ROOT / "bin" / "faces"]
     result = subprocess.run(command, capture_output=True, text=True)
     if result.returncode:
         stop("맥 Vision 도우미를 만들지 못했습니다\n" + result.stderr)
+    print("얼굴 판정: 맥 Vision")
 
 
 def report():
@@ -63,10 +70,7 @@ def report():
 
 
 def main():
-    if platform.system() != "Darwin" or int(platform.mac_ver()[0].partition(".")[0]) < 15:
-        stop("macOS 15 이상에서만 됩니다(맥 내장 Vision 의 미적 점수를 씁니다)")
-    if shutil.which("swiftc") is None:
-        stop("swiftc 가 없습니다. 터미널에서 xcode-select --install 을 실행해 개발자 도구를 먼저 설치하세요")
+    import common   # 명령 창 글자 설정
     for folder in ("models", "bin"):
         (ROOT / folder).mkdir(exist_ok=True)
     print("분석 모델")
