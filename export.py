@@ -39,9 +39,11 @@ def export(state, cfg, idx, out):
         if not v: continue
         d = out / f"{i:02d}_{safe(s['name'])}"; d.mkdir()
         for n, k in enumerate(v, 1):
-            src = SRC / idx[k]["path"]; dst = d / src.name; shutil.copy2(src, dst)
+            src = SRC / idx[k]["path"]; dst = d / src.name
+            if dst.exists(): dst = d / f"{k}{src.suffix}"   # 폴더가 달라 이름만 같은 사진
+            shutil.copy2(src, dst)
             if digest(src) != digest(dst): raise SystemExit(f"복사본이 원본과 다릅니다: {dst}")
-            rows.append([s["name"], n, src.name, state["memo"].get(k, "")])
+            rows.append([s["name"], n, dst.name, state["memo"].get(k, "")])
     with open(out / "보정_목록.csv", "w", encoding="utf-8-sig", newline="") as f: csv.writer(f).writerows([["섹션", "순번", "원본 파일명", "메모"], *rows])
     n = sum(1 for p in out.rglob("*") if p.suffix.lower() in (".jpg", ".jpeg") and not p.name.startswith("._"))
     if n != len(rows): raise SystemExit(f"복사된 사진이 {n}장입니다({len(rows)}장이어야 함)")
