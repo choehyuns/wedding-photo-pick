@@ -19,7 +19,25 @@ def save_json(path, data):
     os.replace(t, path)
 
 
-def config(): return json.loads((HERE / "sections.json").read_text(encoding="utf8"))
+def share_out(total, shares):
+    """전체 장수를 비율대로 나눈다. 남는 장수는 소수점이 큰 쪽부터 준다."""
+    whole = sum(shares.values()) or 1; exact = {k: total * v / whole for k, v in shares.items()}; out = {k: int(v) for k, v in exact.items()}
+    for k in sorted(exact, key=lambda k: out[k] - exact[k])[:max(0, total - sum(out.values()))]: out[k] += 1
+    return out
+
+
+SPLIT_F, SCENE = WORK / "scenes.json", "장면/"
+
+
+def config():
+    """섹션 설정. unsorted 이면 folders 대신 scenes.json 의 장면으로 섹션을 만든다. 사진이 없는 장면에는 장수를 주지 않는다."""
+    cfg = json.loads((HERE / "sections.json").read_text(encoding="utf8"))
+    if not cfg.get("unsorted"): return cfg
+    r = json.loads((HERE / "scenes.json").read_text(encoding="utf8")); saved = json.loads(SPLIT_F.read_text(encoding="utf8")) if SPLIT_F.exists() else {}
+    used = {p["scene"] for p in saved["parts"]} if saved.get("done") else {s["id"] for s in r["scenes"]}
+    ends = r["first"]["target"] + r["last"]["target"]; n = share_out(max(0, cfg["total"] - ends), {s["id"]: s["share"] for s in r["scenes"] if s["id"] in used})
+    cfg["sections"] = [r["first"], *(dict(id=s["id"], part=s["part"], name=s["name"], target=n.get(s["id"], 0), folders=[SCENE + s["name"]]) for s in r["scenes"]), r["last"]]
+    return cfg
 
 
 def index():
@@ -29,16 +47,18 @@ def index():
     from PIL import Image
     if not SRC.is_dir(): raise SystemExit(f"사진 폴더가 없습니다: {SRC}\nsections.json 의 photos 를 확인하세요")
     off, out = config()["clock_offset"], {}
-    for d, _, fs in os.walk(SRC):
+    for d, ds, fs in os.walk(SRC):
+        ds.sort()
         for n in sorted(fs):
             if n.startswith("._") or not n.lower().endswith((".jpg", ".jpeg")): continue
             p = os.path.join(d, n); im = Image.open(p); e = im.getexif(); x = e.get_ifd(0x8769); k = nfc(os.path.splitext(n)[0])
-            assert k not in out, f"파일 이름이 겹칩니다: {n}"
+            base, i = k, 2
+            while k in out: k = f"{base}~{i}"; i += 1   # 다른 폴더에 같은 이름의 사진이 있을 때
             try: t = datetime.datetime.strptime(x[36867], "%Y:%m:%d %H:%M:%S").timestamp() + float("0." + ((x.get(37521) or "").strip() or "0"))
-            except (KeyError, ValueError): t = os.path.getmtime(p)   # 찍은 시각이 없으면 파일 시각으로 대신한다
+            except (KeyError, ValueError): t, x = os.path.getmtime(p), None   # 찍은 시각이 없으면 파일 시각으로 대신한다
             cam = str(e.get(272, "")).strip()
             size = im.size[::-1] if e.get(274, 1) >= 5 else im.size   # 옆으로 누워 저장된 사진
-            out[k] = dict(path=os.path.relpath(p, SRC), folder=nfc(pathlib.Path(d).relative_to(SRC).as_posix()), cam=cam, t=t + off.get(cam, 0), shot=datetime.datetime.fromtimestamp(t).strftime("%H:%M:%S"), w=size[0], h=size[1])
+            out[k] = dict(path=os.path.relpath(p, SRC), folder=nfc(pathlib.Path(d).relative_to(SRC).as_posix()), cam=cam, t=t + off.get(cam, 0), shot=datetime.datetime.fromtimestamp(t).strftime("%H:%M:%S"), w=size[0], h=size[1], **({} if x else {"guess": True}))
     save_json(f, out)
     return out
 

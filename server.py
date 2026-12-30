@@ -3,20 +3,32 @@
       python -B server.py --open   브라우저도 연다. 이미 켜져 있으면 화면만 연다"""
 import json, secrets, shutil, sys, threading, time, traceback, urllib.request, webbrowser
 sys.dont_write_bytecode = True
-import engine
+import engine, scenes
 from vision import fit, open_photo, to_jpeg
 from web import MISSING, Reply, Site
-from common import HERE, PREV, SRC, WORK, Store, config, index, save_json
+from common import HERE, PREV, SCENE, SPLIT_F, SRC, WORK, Store, config, index, save_json
 
 CFG, IDX, DB, L = config(), index(), Store(), threading.RLock()
 SEC = {s["id"]: s for s in CFG["sections"]}
 STATE_F = WORK / "state.json"
 STATE = json.loads(STATE_F.read_text(encoding="utf8")) if STATE_F.exists() else dict(targets={s["id"]: s["target"] for s in CFG["sections"]}, picks={}, memo={}, saved=None)
+SPLIT = json.loads(SPLIT_F.read_text(encoding="utf8")) if SPLIT_F.exists() else dict(done=False, parts=[])
 RES, JOB = {}, dict(queue=[], all_done=0, all_total=0, all_t0=0, sec=None, done=0, total=0, note="", error="", t0=0, secs=0)
 REV = [1]
 for k in SEC:
     f = WORK / f"result_{k}.json"
     if f.exists(): RES[k] = json.loads(f.read_text(encoding="utf8"))
+
+
+def place():
+    """나눈 장면을 사진의 폴더처럼 쓴다. 목록에서만 바꾸고 파일은 옮기지 않는다."""
+    if not SPLIT["done"]: return
+    names = {s["id"]: s["name"] for s in scenes.recipe()["scenes"]}
+    for p in SPLIT["parts"]:
+        for k in p["ids"]: IDX[k]["folder"] = SCENE + names.get(p["scene"], "쓰지 않음")
+
+
+if CFG.get("unsorted"): place()
 
 
 def ids_of(sec): return [k for k, m in IDX.items() if m["folder"] in SEC[sec].get("folders", [])]
@@ -58,9 +70,58 @@ def run(queue, fresh):
     with L: JOB.update(sec=None, queue=[], all_secs=round(time.time() - JOB["all_t0"], 1)); REV[0] += 1
 
 
+def sort_all():
+    """모든 사진을 분석한 뒤 장면을 추천한다."""
+    ids = list(IDX)
+    try:
+        def on(done):
+            with L: JOB.update(done=done, note="얼굴·눈·초점·노출 보는 중", secs=round(time.time() - JOB["t0"], 1)); REV[0] += 1
+        engine.analyze(DB, IDX, ids, max(6, len(ids) // 200), on)
+        with L: JOB.update(note="장면 나누는 중"); REV[0] += 1
+        parts = scenes.propose(ids, engine.embs(ids, DB.get(ids)), [IDX[k]["t"] for k in ids], [IDX[k]["cam"] for k in ids])
+        with L: SPLIT.update(done=False, parts=parts); save_json(SPLIT_F, SPLIT)
+    except Exception as e:
+        traceback.print_exc()
+        with L: JOB["error"] = str(e)
+    with L: JOB.update(sec=None, last="_sort", secs=round(time.time() - JOB["t0"], 1)); REV[0] += 1
+
+
+def start(target, first, total, everything, args=()):
+    JOB.update(sec=first, done=0, total=total, error="", t0=time.time(), all_t0=time.time(), all_done=0, all_total=everything, secs=0, note="준비 중")
+    threading.Thread(target=target, args=args, daemon=True).start(); REV[0] += 1
+
+
+def act_split(b):
+    """장면 나누기 화면의 동작. 구간은 첫 사진 id 로 가리켜서, 화면이 낡았으면 엉뚱한 구간을 고치지 않는다."""
+    a, P = b["do"], SPLIT["parts"]
+    if JOB["sec"]: return dict(error="분석이 끝난 뒤에 고칠 수 있습니다")
+    if a == "split_run": start(sort_all, "_sort", len(IDX), len(IDX)); return {}
+    if a == "split_again": SPLIT["done"] = False
+    elif a == "split_done":
+        if not P: return dict(error="먼저 분석을 시작하세요")
+        SPLIT["done"] = True; save_json(SPLIT_F, SPLIT); place(); CFG.update(config()); SEC.clear(); SEC.update({s["id"]: s for s in CFG["sections"]})
+        if not any(STATE["picks"].values()): STATE["targets"] = {s["id"]: s["target"] for s in CFG["sections"]}
+        RES.clear()
+        for f in WORK.glob("result_*.json"): f.unlink()   # 분석해서 만든 후보 목록. 다시 뽑는다
+        save(b); q = sorted(SEC, key=lambda s: bool(SEC[s].get("pool")))
+        JOB["queue"] = q; start(run, q[0], len(ids_of(q[0])), sum(len(ids_of(s)) for s in q), (q, False)); return {}
+    else:
+        i = next((i for i, p in enumerate(P) if p["ids"][0] == b.get("part")), None)
+        if i is None: return dict(error="구간이 바뀌었습니다. 화면을 다시 확인하세요")
+        if a == "split_scene":
+            if b["scene"] and b["scene"] not in {s["id"] for s in scenes.recipe()["scenes"]}: return dict(error="없는 장면입니다")
+            P[i].update(scene=b["scene"], sure=True)
+        elif a == "split_cut":
+            j = P[i]["ids"].index(b["id"])
+            if j: P[i:i + 1] = [dict(P[i], ids=P[i]["ids"][:j]), dict(P[i], ids=P[i]["ids"][j:])]
+        elif a == "split_join" and i: P[i - 1]["ids"] = sorted(P[i - 1]["ids"] + P[i]["ids"], key=lambda k: IDX[k]["t"]); del P[i]
+    save_json(SPLIT_F, SPLIT); REV[0] += 1; return {}
+
+
 def act(b):
     """화면에서 온 동작 하나. 돌려주는 msg 는 화면에 잠깐 보인다."""
     a, sec, k = b.get("do"), b.get("sec"), b.get("id")
+    if str(a).startswith("split_"): return act_split(b) if CFG.get("unsorted") else dict(error="장면별 폴더를 쓰고 있습니다")
     if sec is not None and sec not in SEC: return dict(error="없는 섹션입니다")
     if k is not None and k not in IDX: return dict(error="없는 사진입니다")
     P = STATE["picks"]; at = next((s for s, v in P.items() if k in v), None) if k else None; msg = ""
@@ -118,18 +179,22 @@ def show_screen(rest, query): return Reply((HERE / "page.html").read_bytes(), "t
 
 def show_boot(rest, query):
     photos = [[k, *(m[x] for x in ("folder", "cam", "shot", "t", "w", "h"))] for k, m in IDX.items()]
-    return Reply.data(dict(names=CFG.get("camera_names", {}), sections=CFG["sections"], total=CFG["total"], factor=CFG["candidate_factor"], photos=photos))
+    return Reply.data(dict(scenes=[[s["id"], s["name"]] for s in scenes.recipe()["scenes"]] if CFG.get("unsorted") else None, names=CFG.get("camera_names", {}), sections=CFG["sections"], total=CFG["total"], factor=CFG["candidate_factor"], photos=photos))
 
 
 def show_state(rest, query):
     with L:
         if query.get("rev") == str(REV[0]): return Reply.data(dict(rev=REV[0]))
         have = {s: dict(cands=len(r["cands"]), seen=len(r["info"]), groups=len(r["groups"])) for s, r in RES.items()}
-        return Reply.data(dict(rev=REV[0], **STATE, job=JOB, have=have))
+        return Reply.data(dict(rev=REV[0], **STATE, job=JOB, have=have, split=dict(done=SPLIT["done"], ready=bool(SPLIT["parts"])) if CFG.get("unsorted") else None))
 
 
 def show_section(rest, query):
     with L: return Reply.data(RES.get(query.get("id"), dict(cands=[], info={}, groups=[])))
+
+
+def show_split(rest, query):
+    with L: return Reply.data(SPLIT["parts"])
 
 
 def receive(sent):
@@ -149,7 +214,7 @@ def main():
     if show and (address := already_open()): webbrowser.open(address); return
     saved = WORK / "key"
     if not saved.exists(): saved.write_text(secrets.token_hex(16))
-    pages = {"": show_screen, "boot": show_boot, "state": show_state, "section": show_section} | {size: photo_page(size) for size in ("orig", "prev", "thumb")}
+    pages = {"": show_screen, "boot": show_boot, "state": show_state, "section": show_section, "split": show_split} | {size: photo_page(size) for size in ("orig", "prev", "thumb")}
     server, address = Site(saved.read_text(), pages, receive).open(preferred=8780)
     (WORK / "url.txt").write_text(address)
     print(f"선택 화면: {address}", flush=True)

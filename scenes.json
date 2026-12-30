@@ -1,0 +1,21 @@
+{
+ "scenes": [
+  {"id": "details", "part": "식전", "name": "소품·디테일", "share": 1, "looks": ["wedding rings close-up", "a wedding dress on a hanger", "wedding shoes and invitation"]},
+  {"id": "bride_room", "part": "식전", "name": "신부대기실", "share": 13, "looks": ["a bride sitting on a sofa in a bridal waiting room", "friends taking a photo with a seated bride", "a portrait of a bride holding a bouquet"]},
+  {"id": "lobby", "part": "식전", "name": "로비·하객맞이", "share": 6, "looks": ["people greeting wedding guests in a lobby", "a groom shaking hands with guests", "framed wedding photos on a table"]},
+  {"id": "parents_in", "part": "본식", "name": "양가 부모님 입장·화촉점화", "share": 4, "looks": ["two mothers in hanbok lighting candles at a wedding", "parents in hanbok walking down a wedding aisle"]},
+  {"id": "groom_in", "part": "본식", "name": "신랑 입장", "share": 3, "looks": ["a groom walking alone down a wedding aisle"]},
+  {"id": "bride_in", "part": "본식", "name": "신부 입장", "share": 5, "looks": ["a bride in a veil walking down the aisle with her father"]},
+  {"id": "vows", "part": "본식", "name": "서약·반지교환·주례", "share": 4, "looks": ["a bride and groom standing at the altar facing each other", "a couple reading wedding vows", "exchanging wedding rings", "a man giving a speech at a wedding podium"]},
+  {"id": "songs", "part": "본식", "name": "축가·축사", "share": 4, "looks": ["a person singing with a microphone at a wedding", "a dance performance at a wedding", "wedding guests sitting and watching"]},
+  {"id": "parents_bow", "part": "본식", "name": "부모님 인사", "share": 4, "looks": ["a bride and groom bowing to their parents", "a bride hugging her mother at a wedding"]},
+  {"id": "march", "part": "본식", "name": "행진·플라워 샤워", "share": 8, "looks": ["a bride and groom walking down the aisle together", "flower petals thrown over a bride and groom", "a couple kissing in the aisle while guests cheer"]},
+  {"id": "group", "part": "식후", "name": "단체 사진", "share": 9, "looks": ["a large wedding group photo on a stage", "a family portrait with bride and groom", "friends group photo throwing a bouquet"]},
+  {"id": "couple", "part": "식후", "name": "신랑신부·홀 연출", "share": 7, "looks": ["a bride and groom posing alone in an empty wedding hall"]},
+  {"id": "banquet", "part": "식후", "name": "연회장·폐백", "share": 10, "looks": ["a couple greeting guests at dining tables", "a banquet hall with food", "a couple cutting a wedding cake"]}
+ ],
+ "first": {"id": "cover", "part": "표지", "name": "메인 컷", "target": 1, "from_all": true, "cand_min": 6, "hint": "전체에서 가장 잘 나온 투샷",
+  "pool": {"want": ["a beautiful wedding portrait of a bride and groom together", "a bride and groom smiling at the camera"], "avoid": ["a large group photo", "an empty wedding hall", "a bride alone", "people sitting at tables"], "faces": [2, 2], "top": 160}},
+ "last": {"id": "ending", "part": "마지막", "name": "엔딩 컷", "target": 1, "from_all": true, "cand_min": 6, "hint": "마무리나 퇴장 뒷모습",
+  "pool": {"want": ["a bride and groom walking away, seen from behind", "a bride and groom at the end of the wedding party", "a bride and groom waving goodbye"], "avoid": ["a large group photo", "an empty wedding hall", "a plate of food"], "top": 120}}
+}

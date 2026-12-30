@@ -57,13 +57,22 @@ def report():
         stop(f"설치는 끝났지만 사진 폴더가 없습니다: {SRC}\nsections.json 의 photos 를 고치세요")
     settings, photos = config(), index().values()
     folders, cameras = (collections.Counter(photo[key] for photo in photos) for key in ("folder", "cam"))
+    if settings.get("unsorted"):
+        print(f"사진 {len(photos)}장, 고를 장수 {settings['total']}장. 폴더와 상관없이 화면에서 장면을 나눕니다")
     wanted = {folder for section in settings["sections"] for folder in section.get("folders", [])}
-    print(f"사진 {len(photos)}장, 섹션 장수 합계 {sum(section['target'] for section in settings['sections'])}/{settings['total']}")
+    if not settings.get("unsorted"):
+        print(f"사진 {len(photos)}장, 섹션 장수 합계 {sum(section['target'] for section in settings['sections'])}/{settings['total']}")
     for name, count in cameras.most_common():
-        print(f"  카메라 {name or '(정보 없음)'}: {count}장")
+        shots = sorted(photo["shot"] for photo in photos if photo["cam"] == name)
+        print(f"  카메라 {name or '(정보 없음)'}: {count}장, {shots[0]}~{shots[-1]}")
+    unknown = sum(photo.get("guess", False) for photo in photos)
+    if unknown:
+        print(f"  찍은 시각이 없는 사진 {unknown}장: 파일 시각으로 대신했습니다" + (". 장면 나누기가 부정확할 수 있습니다" if settings.get("unsorted") else ""))
     for name, count in sorted(folders.items()):
-        print(f"  폴더 {name}: {count}장" + ("" if name in wanted else "  <- 어느 섹션에도 없음"))
-    absent = sorted(wanted - folders.keys())
+        print(f"  폴더 {name}: {count}장" + ("" if name in wanted or settings.get("unsorted") else "  <- 어느 섹션에도 없음"))
+    absent = [] if settings.get("unsorted") else sorted(wanted - folders.keys())
+    if absent and len(folders) <= 2:
+        print("  사진이 장면별 폴더로 나뉘어 있지 않다면 sections.json 에 \"unsorted\": true 를 넣으세요")
     if absent:
         stop("설정에 적혔지만 없는 폴더: " + " / ".join(absent) + "\nsections.json 의 folders 를 고친 뒤 다시 실행하세요")
     print("준비 완료")
