@@ -108,7 +108,7 @@ def sort_all():
             with L: JOB.update(sec=None, last="_sort", stopped="_sort"); REV[0] += 1
             return
         with L: JOB.update(note="장면 나누는 중"); REV[0] += 1
-        parts = scenes.propose(ids, engine.embs(ids, rows), [IDX[k]["t"] for k in ids], [IDX[k]["cam"] for k in ids])
+        parts = scenes.propose(ids, engine.embs(ids, rows), [IDX[k]["t"] for k in ids], [IDX[k]["cam"] for k in ids], [engine.peopled(rows[k]) for k in ids])
         with L: SPLIT.update(done=False, parts=parts); save_json(SPLIT_F, SPLIT)
     except Exception as e:
         traceback.print_exc()

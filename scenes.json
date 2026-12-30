@@ -1,8 +1,8 @@
 {
  "scenes": [
-  {"id": "details", "part": "식전", "name": "소품·디테일", "share": 1, "looks": ["wedding rings close-up", "a wedding dress on a hanger", "wedding shoes and invitation"]},
+  {"id": "details", "part": "식전", "name": "소품·디테일", "share": 1, "looks": ["wedding rings close-up", "a wedding dress on a hanger", "wedding shoes and invitation"], "no_people": true},
   {"id": "bride_room", "part": "식전", "name": "신부대기실", "share": 13, "looks": ["a bride sitting on a sofa in a bridal waiting room", "friends taking a photo with a seated bride", "a portrait of a bride holding a bouquet"]},
-  {"id": "lobby", "part": "식전", "name": "로비·하객맞이", "share": 6, "looks": ["people greeting wedding guests in a lobby", "a groom shaking hands with guests", "framed wedding photos on a table"]},
+  {"id": "lobby", "part": "식전", "name": "로비·하객맞이", "share": 6, "looks": ["people greeting wedding guests in a lobby", "a groom shaking hands with guests", "framed wedding photos on a table", "people in suits and hanbok standing in a hallway"]},
   {"id": "parents_in", "part": "본식", "name": "양가 부모님 입장·화촉점화", "share": 4, "looks": ["two mothers in hanbok lighting candles at a wedding", "parents in hanbok walking down a wedding aisle"]},
   {"id": "groom_in", "part": "본식", "name": "신랑 입장", "share": 3, "looks": ["a groom walking alone down a wedding aisle"]},
   {"id": "bride_in", "part": "본식", "name": "신부 입장", "share": 5, "looks": ["a bride in a veil walking down the aisle with her father"]},

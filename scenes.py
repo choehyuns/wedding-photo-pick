@@ -12,6 +12,7 @@ from vision import encoder
 
 APART = .3                 # 두 카메라의 내용이 이만큼 다르면 다른 곳을 찍은 것으로 본다
 SKIP, BACK = .8, 5         # 장면을 건너뛸 때와 앞 장면으로 되돌아갈 때의 감점
+PEOPLE = 2                 # 사람 없는 장면(no_people)의 감점. 구간에 얼굴이 찍힌 사진의 비율에 곱한다
 UNSURE = .35               # 1위와 2위 이름의 차이가 이보다 작으면 '확인 필요'
 
 
@@ -56,11 +57,15 @@ def by_camera(places, vectors, cameras, fewest):
     return groups if ((centers[0] - centers[1]) ** 2).sum() > APART * spread else [places]
 
 
-def name_all(pieces, vectors, scenes, early):
+def name_all(pieces, vectors, peopled, scenes, early):
     """구간마다 (장면 번호, 확실한가). 순서를 지키는 쪽이 유리하되 증거가 뚜렷하면 거스를 수 있다."""
     fit = np.stack([(vectors @ encoder.phrases(scene["looks"]).T).mean(1) for scene in scenes], 1)
     fit = (fit - fit.mean(0)) / (fit.std(0) + 1e-9)
     score = np.array([fit[piece].mean(0) for piece in pieces])
+    crowd = np.array([peopled[piece].mean() for piece in pieces])
+    for number, scene in enumerate(scenes):
+        if scene.get("no_people"):
+            score[:, number] -= PEOPLE * crowd
     count = len(scenes)
     move = np.zeros((count, count))
     for now in range(count):
@@ -82,15 +87,15 @@ def name_all(pieces, vectors, scenes, early):
     return [(chosen, bool(row[chosen] - other >= UNSURE)) for row, chosen, other in zip(score, path, others)]
 
 
-def propose(ids, vectors, when, cameras):
-    """[{"ids": [...], "scene": 장면 id, "sure": bool}] 를 찍은 순서로 돌려준다."""
+def propose(ids, vectors, when, cameras, peopled):
+    """peopled 는 사진마다 얼굴이 찍혔는지. [{"ids": [...], "scene": 장면 id, "sure": bool}] 를 찍은 순서로 돌려준다."""
     if not ids:
         return []
     scenes = recipe()["scenes"]
     order = np.argsort(when, kind="stable")
-    ids, vectors, when, cameras = [ids[i] for i in order], vectors[order], np.asarray(when)[order], np.asarray(cameras)[order]
+    ids, vectors, when, cameras, peopled = [ids[i] for i in order], vectors[order], np.asarray(when)[order], np.asarray(cameras)[order], np.asarray(peopled, float)[order]
     pieces, shortest = int(np.clip(len(ids) // 12, 3, 30)), int(np.clip(len(ids) // 500, 2, 8))
     parts = [part for start, end in split(vectors, when, pieces, shortest) for part in by_camera(np.arange(start, end), vectors, cameras, shortest)]
     parts.sort(key=lambda part: np.median(when[part]))
     early = sum(scene["part"] == "식전" for scene in scenes)
-    return [{"ids": [ids[i] for i in part], "scene": scenes[chosen]["id"], "sure": sure} for part, (chosen, sure) in zip(parts, name_all(parts, vectors, scenes, early))]
+    return [{"ids": [ids[i] for i in part], "scene": scenes[chosen]["id"], "sure": sure} for part, (chosen, sure) in zip(parts, name_all(parts, vectors, peopled, scenes, early))]

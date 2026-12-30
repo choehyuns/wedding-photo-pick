@@ -15,6 +15,11 @@ local, reader = threading.local(), choose()
 def embs(ids, rows): return np.stack([np.frombuffer(rows[k][2], np.float32) for k in ids])
 
 
+def peopled(row):
+    """알아볼 만한 크기의 얼굴이 찍혔는가. 멀리 지나가는 사람은 세지 않는다."""
+    return any(f["box"][3] > .06 for f in json.loads(row[1])["faces"])
+
+
 def scenes(ids, rows, spec):
     """장면 이름 추정. 문장마다 평균을 빼서 어떤 사진에나 잘 맞는 문장이 독차지하지 않게 한다."""
     names, V = list(spec), embs(ids, rows); S = []
