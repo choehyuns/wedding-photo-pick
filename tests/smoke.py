@@ -45,7 +45,7 @@ def run(tool, *command):
     return done
 
 
-def main():
+def main(unsorted=False):
     root = pathlib.Path(tempfile.mkdtemp()) / "결혼 사진 고르기"
     tool = root / "도구"
     shutil.copytree(REPO, tool, ignore=KEEP_OUT)
@@ -57,7 +57,7 @@ def main():
             {"id": "cover", "part": "표지", "name": "표지", "target": 1, "from_all": True, "pool": {"want": ["a portrait"], "avoid": ["an empty hall"], "top": 20}},
             {"id": "in", "part": "본식", "name": "입장: 신랑/신부?", "target": 1, "folders": ["입장, 행진"]},
             {"id": "family", "part": "식후", "name": "가족", "target": 1, "folders": ["가족"], "scenes": {"독사진": ["a portrait of a woman"], "단체": ["a group photo"]}},
-        ]}, ensure_ascii=False), encoding="utf8")
+        ], "unsorted": unsorted}, ensure_ascii=False), encoding="utf8")
     ready = run(tool, "setup.py")
     assert ready.returncode == 0 and "준비 완료" in ready.stdout, "설치 확인 실패"
 
@@ -82,14 +82,29 @@ def main():
                 break
             except urllib.error.URLError:
                 time.sleep(1)
-        ask("act", {"do": "runall"})
+        ask("act", {"do": "split_run" if unsorted else "runall"})
+        if unsorted:   # 장면 추천을 받고, 나누고 합치고 이름을 바꾼 뒤 고르기로 넘어간다
+            while json.loads(ask("state"))["job"]["sec"]:
+                time.sleep(1)
+            parts = json.loads(ask("split"))
+            assert sum(len(part["ids"]) for part in parts) == 24, parts
+            big = max(parts, key=lambda part: len(part["ids"]))
+            ask("act", {"do": "split_cut", "part": big["ids"][0], "id": big["ids"][1]})
+            assert len(json.loads(ask("split"))) == len(parts) + 1
+            for part in json.loads(ask("split"))[1:]:
+                ask("act", {"do": "split_join", "part": part["ids"][0]})
+            whole, = json.loads(ask("split"))
+            ask("act", {"do": "split_cut", "part": whole["ids"][0], "id": whole["ids"][12]})
+            for part, scene in zip(json.loads(ask("split")), ("groom_in", "group")):
+                ask("act", {"do": "split_scene", "part": part["ids"][0], "scene": scene})
+            ask("act", {"do": "split_done"})
         while (state := json.loads(ask("state")))["job"]["sec"]:
             assert server.poll() is None, "서버가 꺼짐"
             time.sleep(1)
         assert not state["job"]["error"], state["job"]["error"]
         assert state["job"]["all_done"] == 24, state["job"]
         found = {}
-        for section in ("in", "family", "cover"):
+        for section in ("groom_in", "group") if unsorted else ("in", "family", "cover"):
             answer = json.loads(ask(f"section?id={section}"))
             assert answer["cands"], f"{section}: 후보 없음"
             for facts in answer["info"].values():
@@ -107,6 +122,11 @@ def main():
         server.wait(20)
         log.close()
         print((root / "server.log").read_text(encoding="utf8"))
+    if unsorted:
+        chosen = json.loads((tool / "work" / "state.json").read_text(encoding="utf8"))
+        assert sum(chosen["targets"].values()) == 3 and chosen["picks"]["group"], chosen
+        shutil.rmtree(root.parent, ignore_errors=True)
+        return print("장면 나누기 통과")
     out = run(tool, "export.py", "--write")
     assert out.returncode == 0, "내보내기 실패"
     assert len(list((root / "보정본").rglob("*.jpg"))) == 3 and (root / "보정본" / "보정_목록.csv").exists()
@@ -119,4 +139,5 @@ def main():
 
 
 if __name__ == "__main__":
+    main(unsorted=True)
     main()
