@@ -1,141 +1,578 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>본식 사진 고르기</title>
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>본식 사진 고르기</title>
 <style>
-:root{color-scheme:dark;--bg:#1c1c1b;--pane:#252524;--line:#3a3a38;--tx:#ecebe7;--dim:#a3a19a;--ok:#8fc7a0;--pick:#f0c35a;--warn:#f09a6a;--bad:#ee7b7b}
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;height:100vh;display:grid;grid-template:auto 1fr/290px 1fr;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
-button{font:inherit;color:var(--tx);background:#363634;border:0;border-radius:7px;padding:7px 13px;cursor:pointer}button:hover{background:#454542}button.go{background:var(--pick);color:#231c08;font-weight:650}button.go:hover{background:#ffd675}button:disabled{opacity:.4;cursor:default}
-:focus-visible{outline:2px solid var(--pick);outline-offset:2px}
-body.solo{grid-template-columns:1fr}body.solo nav{display:none}header{grid-column:1/-1;display:flex;align-items:center;gap:26px;padding:12px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-h1{font-size:17px;margin:0;font-weight:650}.num{font-variant-numeric:tabular-nums}.sum b{font-size:22px;font-weight:650}.sum span{color:var(--dim)}.sum .no{color:var(--warn)}.sum .yes{color:var(--ok)}#saved{margin-left:auto;color:var(--dim)}
-nav{overflow:auto;border-right:1px solid var(--line);padding:8px 8px 40px}nav h2{font-size:13px;color:var(--dim);margin:14px 10px 4px;font-weight:500}
-.s{display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;text-align:left;background:none;padding:8px 10px;border-radius:8px}.s:hover{background:#2c2c2a}.s[aria-current=true]{background:#3a3934}
-.s small{color:var(--dim);font-size:12.5px}.s .n{font-variant-numeric:tabular-nums}.s .n.full{color:var(--ok)}.s .n.over{color:var(--warn)}.s i{grid-column:1/3;height:3px;border-radius:2px;background:#3f3f3c;overflow:hidden}.s i u{display:block;height:100%;background:var(--pick);transition:width .4s}
-main{overflow:auto;padding:20px 24px 120px}.head{display:flex;gap:12px 18px;align-items:center;flex-wrap:wrap}.head h2{font-size:24px;margin:0;font-weight:650}.head p{margin:0;color:var(--dim);flex-basis:100%}
-.step{display:flex;align-items:center;gap:4px}.step button{padding:3px 11px;font-size:17px}.step b{min-width:30px;text-align:center}
-h3{font-size:16px;margin:26px 0 10px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}h3 small{font-weight:400;color:var(--dim)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}.grid.dense{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-.c{background:var(--pane);border-radius:9px;overflow:hidden;position:relative;display:flex;flex-direction:column;outline:2px solid transparent}.c.on{outline-color:var(--pick)}
-.ph{aspect-ratio:1;background:#141413;display:grid;place-items:center;cursor:zoom-in;padding:0;border-radius:0;width:100%;color:#6d6b65;font-size:12px;overflow:hidden}.ph:hover{background:#141413}.ph img{width:100%;height:100%;object-fit:contain;display:block}
-.t{padding:9px 11px 11px;font-size:13px;display:flex;flex-direction:column;gap:5px;flex:1}.t .id{color:var(--dim);display:flex;justify-content:space-between;gap:6px}.ask{color:var(--warn)}.bad{color:var(--bad)}
-.t .b{display:flex;gap:6px;margin-top:auto;padding-top:4px}.t .b button{padding:5px 10px;font-size:13px}.t .b .p{flex:1}
-.rec{position:absolute;top:8px;left:8px;background:#141413d9;color:var(--pick);font-size:12px;padding:2px 8px;border-radius:5px;pointer-events:none}
-.slot{border:1.5px dashed #4b4a46;border-radius:9px;min-height:120px;display:grid;place-items:center;color:#7b7972;font-size:13px;padding:10px;text-align:center}
-.come{animation:come .55s cubic-bezier(.2,.8,.2,1) backwards}@keyframes come{from{opacity:0;transform:translateY(-22px) scale(.93)}}@media(prefers-reduced-motion:reduce){.come{animation:none}}
-.bar{background:var(--pane);border-radius:10px;padding:14px 16px;margin-top:18px}.bar div{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.bar i{display:block;height:8px;background:#3f3f3c;border-radius:4px;overflow:hidden;margin-top:9px}.bar u{display:block;height:100%;background:var(--pick);transition:width .4s}
-.part{border-left:6px solid;background:var(--pane);border-radius:9px;padding:12px 14px;margin-top:12px}.part .row{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap}.part .row .sp{flex:1}.part p{margin:0;color:var(--dim)}
-.film{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:10px}.film.open{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.film .ph{aspect-ratio:3/2;border-radius:5px}.film .cut{width:100%;padding:3px;font-size:12px;margin-top:3px}
-#tray{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#3a3934;border-radius:11px;padding:9px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 30px #0009}#tray img{height:46px;border-radius:4px}
-#toast{position:fixed;top:66px;left:50%;transform:translateX(-50%);background:#ecebe7;color:#1c1c1b;border-radius:8px;padding:9px 16px;z-index:9}
-dialog{border:0;padding:0;margin:0;width:100vw;height:100vh;max-width:none;max-height:none;background:#111110;color:var(--tx)}dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
-.top{display:flex;gap:10px;align-items:center;padding:10px 16px;flex-wrap:wrap}.top .sp{flex:1}.top p{margin:0;color:var(--dim)}
-.st{min-height:0;display:flex;gap:6px;padding:0 10px}.st figure{flex:1;min-width:0;margin:0;overflow:hidden;position:relative;display:grid;place-items:center;cursor:zoom-in;color:#6d6b65}.st figure.z{cursor:zoom-out}.st img{position:absolute;width:100%;height:100%;object-fit:contain}
-.st figcaption{position:absolute;bottom:8px;left:8px;right:8px;display:flex;gap:8px;align-items:center;font-size:13px;flex-wrap:wrap}.st figcaption span{background:#111110d9;padding:4px 9px;border-radius:5px;color:var(--tx)}
-.strip{display:flex;gap:6px;overflow-x:auto;padding:10px 14px;min-height:112px;align-items:flex-end}.strip div{flex:none;text-align:center;font-size:12px;color:var(--dim)}.strip button{padding:0;background:#222;height:76px;min-width:52px;border-radius:5px;overflow:hidden;display:block;outline:2px solid transparent}.strip button.cur{outline-color:#fff}.strip button.on{outline-color:var(--pick)}.strip img{height:76px;display:block}
-input[type=text],select{font:inherit;background:#2c2c2a;color:var(--tx);border:1px solid var(--line);border-radius:7px;padding:6px 10px}#memo{min-width:240px}
+/* 청색은 누를 수 있는 것, 홍색 도장은 고른 사진에만 쓴다 */
+:root {
+  color-scheme: light;
+  --ground: #e6eaeb; --sheet: #f7f9f9; --ink: #1d2431; --soft: #556071; --line: #c5cdd1;
+  --blue: #234a86; --on-blue: #fff; --red: #b3263f; --on-red: #fff; --warn: #7d5200; --well: #d6dcde;
+  --title: "AppleMyungjo", "Nanum Myeongjo", "Batang", serif;
+}
+dialog {
+  color-scheme: dark;
+  --ground: #222529; --sheet: #2d3137; --ink: #eceef0; --soft: #a9b0ba; --line: #454b53;
+  --blue: #9bbcf0; --on-blue: #13233d; --red: #ee6f85; --on-red: #2b0910; --warn: #e9b65c; --well: #191b1e;
+}
+/* 밝고 어두운 화면은 컴퓨터 설정을 따른다 */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --ground: #222529; --sheet: #2d3137; --ink: #eceef0; --soft: #a9b0ba; --line: #454b53;
+    --blue: #9bbcf0; --on-blue: #13233d; --red: #ee6f85; --on-red: #2b0910; --warn: #e9b65c; --well: #191b1e;
+  }
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; height: 100vh; display: grid; grid-template: auto 1fr / 248px 1fr; background: var(--ground); color: var(--ink); font: 15px/1.5 "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all }
+body.wide { grid-template-columns: 1fr }
+body.wide nav { display: none }
+button, select, input { font: inherit; color: inherit }
+button { background: none; border: 1px solid var(--line); border-radius: 4px; padding: 6px 13px; cursor: pointer }
+button:hover { border-color: var(--blue) }
+button:disabled { opacity: .45; cursor: default }
+button.go { background: var(--blue); border-color: var(--blue); color: var(--on-blue); font-weight: 600 }
+button.off { border-color: var(--red); color: var(--red) }
+select, input[type=text] { background: var(--sheet); border: 1px solid var(--line); border-radius: 4px; padding: 6px 10px }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px }
+.num { font-variant-numeric: tabular-nums }
+.soft { color: var(--soft) }
+.warn { color: var(--warn) }
+.red { color: var(--red) }
+.push { margin-left: auto }
+
+header { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px 22px; flex-wrap: wrap; padding: 10px 22px; background: var(--sheet); border-bottom: 1px solid var(--line) }
+.modes { display: flex }
+.modes button { border-radius: 0; margin-left: -1px }
+.modes button:first-child { border-radius: 4px 0 0 4px }
+.modes button:last-child { border-radius: 0 4px 4px 0 }
+.modes [aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--sheet) }
+.total b { font-size: 21px }
+
+nav { overflow: auto; padding: 14px 10px 40px 14px; border-right: 1px solid var(--line) }
+nav h2 { font-size: 13px; font-weight: 400; color: var(--soft); margin: 16px 10px 4px }
+nav h2:first-child { margin-top: 0 }
+nav button { display: block; width: 100%; text-align: left; border-color: transparent; padding: 7px 10px 9px }
+nav button[aria-current=true] { background: var(--sheet); border-color: var(--line) }
+nav .line { display: flex; justify-content: space-between; gap: 8px }
+.cells { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 5px }
+.cells i { width: 9px; height: 9px; border: 1px solid var(--soft); border-radius: 1px }
+.cells i.in { background: var(--red); border-color: var(--red) }
+.gauge { display: block; height: 4px; background: var(--line); margin-top: 7px }
+.gauge u { display: block; height: 100%; background: var(--blue); transition: width .4s }
+
+main { overflow: auto; padding: 24px 28px 130px }
+main h2 { font: 400 32px/1.25 var(--title); margin: 0 }
+main h3 { font-size: 17px; font-weight: 600; margin: 34px 0 12px; display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap }
+main h3 small { font-weight: 400; font-size: 14px; color: var(--soft) }
+.head { display: flex; gap: 10px 20px; align-items: center; flex-wrap: wrap }
+.head p { flex-basis: 100%; margin: 0; color: var(--soft); max-width: 70ch }
+.goal { display: flex; align-items: center; gap: 6px }
+.goal button { padding: 2px 10px; font-size: 17px }
+.goal b { min-width: 26px; text-align: center }
+.more { position: relative }
+.more summary { cursor: pointer; color: var(--soft); list-style: none; text-decoration: underline; text-underline-offset: 4px }
+.more div { position: absolute; z-index: 3; top: 30px; left: 0; background: var(--sheet); border: 1px solid var(--line); border-radius: 4px; padding: 8px; display: grid; gap: 6px; width: max-content }
+
+/* 사진은 원래 비율 그대로, 줄마다 폭을 채운다 */
+.flow { display: flex; flex-wrap: wrap; gap: 20px 14px; --h: 300px }
+.flow.small { --h: 150px; gap: 14px 10px }
+.flow.album { --h: 200px; gap: 16px 10px }
+.flow::after { content: ""; flex: 1000 0 0 }
+.shot { flex: var(--r) 1 calc(var(--r) * var(--h)); max-width: calc(var(--r) * var(--h) * 1.5); position: relative; min-width: 0 }
+.photo { display: grid; place-items: center; width: 100%; aspect-ratio: var(--r); padding: 0; border: 0; border-radius: 2px; background: var(--well); color: var(--soft); font-size: 12px; overflow: hidden; cursor: zoom-in }
+.photo img { width: 100%; height: 100%; object-fit: cover; display: block }
+.shot.in .photo { outline: 3px solid var(--red); outline-offset: 0 }
+.photo:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px }
+.seal { position: absolute; top: 10px; right: 10px; min-width: 34px; height: 34px; padding: 0 6px; display: grid; place-items: center; background: var(--red); color: var(--on-red); border-radius: 3px; font: 400 19px/1 var(--title); pointer-events: none; box-shadow: inset 0 0 0 2px var(--red), inset 0 0 0 3px var(--on-red) }
+.small .seal, .album .seal { top: 6px; right: 6px; min-width: 26px; height: 26px; font-size: 14px }
+.press { animation: press .28s cubic-bezier(.3, 1.4, .5, 1) }
+@keyframes press { from { transform: scale(1.9); opacity: 0 } }
+.come { animation: come .5s ease-out backwards }
+@keyframes come { from { opacity: 0; transform: translateY(-18px) } }
+@media (prefers-reduced-motion: reduce) { .press, .come { animation: none } }
+.foot { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 7px; font-size: 14px }
+.foot button { padding: 4px 11px }
+.foot .note { flex-basis: 100% }
+.empty { flex: 0 0 104px; height: var(--h); border: 1px dashed var(--soft); border-radius: 2px; display: grid; place-items: center; color: var(--soft) }
+.flow.wait .empty { flex-basis: 220px }
+.bar { background: var(--sheet); border: 1px solid var(--line); border-radius: 4px; padding: 12px 16px; margin-top: 18px }
+.bar div { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap }
+.bar .gauge { height: 7px }
+.tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px }
+
+.part { border-left: 7px solid; background: var(--sheet); padding: 12px 14px; margin-top: 14px }
+.part .tools { margin-bottom: 0 }
+.film { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 10px }
+.film.open { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)) }
+.film .photo { aspect-ratio: 3 / 2 }
+.film .cut { width: 100%; padding: 2px; font-size: 13px; margin-top: 4px }
+
+#tray { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; background: var(--sheet); border: 1px solid var(--ink); border-radius: 4px; padding: 9px 12px }
+#tray img { height: 46px; display: block }
+#toast { position: fixed; top: 74px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--sheet); border-radius: 4px; padding: 9px 16px; z-index: 9 }
+
+/* 크게 보기는 사진 색이 잘 보이도록 늘 어둡다 */
+dialog { outline: none; border: 0; padding: 0; margin: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; background: #17191c; color: var(--ink) }
+dialog[open] { display: grid; grid-template-rows: auto 1fr auto auto }
+.top, .act { display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap; padding: 10px 18px }
+.top b { font: 400 20px var(--title) }
+.act { justify-content: center; padding: 6px 18px 16px }
+.act button { padding: 9px 20px }
+.act .main { font-size: 17px; min-width: 190px }
+kbd { font: inherit; font-size: 12px; opacity: .75; margin-left: 7px }
+.stage { min-height: 0; display: flex; gap: 8px; padding: 0 12px; position: relative }
+.stage figure { flex: 1; min-width: 0; margin: 0; overflow: hidden; position: relative; display: grid; place-items: center; cursor: zoom-in; color: var(--soft) }
+.stage figure.z { cursor: zoom-out }
+.stage img { position: absolute; width: 100%; height: 100%; object-fit: contain }
+.stage figcaption { position: absolute; bottom: 8px; left: 8px; right: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+.stage figcaption span, .stage figcaption button { background: #17191ce0 }
+.stage figcaption button.go { background: var(--blue) }
+.stage figcaption span { padding: 4px 9px; border-radius: 3px }
+.done { margin: auto; text-align: center; display: grid; gap: 16px; justify-items: center }
+.done b { font: 400 28px var(--title) }
+.strip { display: flex; gap: 6px; overflow-x: auto; padding: 8px 18px; align-items: flex-end }
+.strip:empty { display: none }
+.strip div { flex: none; text-align: center; font-size: 12px; color: var(--soft) }
+.strip button { display: block; padding: 0; min-width: 48px; height: 70px; border: 2px solid transparent; border-radius: 2px; overflow: hidden; background: var(--well) }
+.strip button.in { border-color: var(--red) }
+.strip button.cur { border-color: #fff }
+.strip img { height: 100%; display: block }
+#memo { width: 270px }
+
+@media (max-width: 860px) {
+  body { grid-template: auto auto 1fr / 1fr }
+  nav { display: flex; overflow-x: auto; padding: 8px; border: 0; border-bottom: 1px solid var(--line) }
+  nav h2 { display: none }
+  nav button { flex: none; width: auto; white-space: nowrap }
+  nav .cells { max-width: 150px }
+  main { padding: 18px 14px 120px }
+  .flow { --h: 220px }
+  .film { grid-template-columns: repeat(4, 1fr) }
+  .act .main { min-width: 130px }
+  kbd { display: none }
+}
 </style>
-<header><h1>본식 사진 고르기</h1><div class="sum num"><b id="got"></b> <span>고름</span></div><div class="sum num"><span>섹션 장수 합계</span> <b id="tot"></b> <span id="totmsg"></span></div><button id="runall">전체 분석</button><span id="saved" aria-live="polite"></span></header>
-<nav id="nav" aria-label="섹션"></nav><main id="main"></main>
-<div id="tray" hidden></div><div id="toast" role="status" hidden></div>
-<dialog id="view" aria-label="크게 보기"><div class="top" id="vt"></div><div class="st" id="vs"></div><div class="strip" id="vb"></div></dialog>
+
+<header>
+  <div class="modes" id="modes" role="group" aria-label="보기 방식"></div>
+  <span class="total num"><b id="got"></b> <span class="soft">장 고름</span></span>
+  <span class="num" id="sum"></span>
+  <button id="runall"></button>
+  <span class="soft push" id="saved" aria-live="polite"></span>
+</header>
+<nav id="nav" aria-label="장면"></nav>
+<main id="main"></main>
+<div id="tray" hidden></div>
+<div id="toast" role="status" hidden></div>
+<dialog id="view" aria-label="크게 보기" tabindex="-1">
+  <div class="top" id="vtop"></div>
+  <div class="stage" id="vstage"></div>
+  <div class="strip" id="vstrip"></div>
+  <div class="act" id="vact"></div>
+</dialog>
+
 <script>
-const NOIMG=new URLSearchParams(location.search).has('noimg')
-const at=name=>document.querySelector('#'+name)
-function make(tag,parent,settings,...inside){const node=document.createElement(tag);for(const key in settings||{})node[key]=settings[key];node.append(...inside);parent?.append(node);return node}
-const pic=(k,kind='thumb')=>NOIMG?make('span',null,{textContent:k}):make('img',null,{src:kind+'/'+k,loading:'lazy',alt:k,draggable:false})
-let B,PH={},S={},R={cands:[],info:{},groups:[]},cur='',tab='cand',cmp=[],seen=new Set(),filt={folder:'',cam:'',only:''},shown=120,V=null,follow=false
-const sec=()=>B.sections.find(s=>s.id==cur),picks=(s=cur)=>S.picks[s]||[],where=k=>Object.keys(S.picks).find(s=>S.picks[s].includes(k)),cam=k=>B.names[PH[k].cam]||PH[k].cam||'카메라 모름'
-let tt;const toast=m=>{at('toast').textContent=m;at('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>at('toast').hidden=true,2600)}
-async function act(b){try{const r=await(await fetch('act',{method:'POST',body:JSON.stringify(b)})).json();if(r.error||r.msg)toast(r.error||r.msg);await pull();return!r.error}catch{toast('저장하지 못했습니다. 프로그램이 꺼진 것 같습니다.');return false}}
-let busy=0;async function pull(){
-  if(busy)return new Promise(r=>setTimeout(()=>r(pull()),60));busy=1
-  try{const r=await(await fetch('state?rev='+(S.rev||0))).json();if(r.sections===undefined&&r.picks){S=r;if(follow&&S.job.sec&&S.job.sec!='_sort'&&S.job.sec!=cur){await go(S.job.sec)}else{await load();draw()}if(!S.job.sec)follow=false}at('saved').textContent=S.saved?`자동 저장됨 ${S.saved}`:'고르면 자동 저장됩니다'}
-  catch{at('saved').textContent='연결 끊김: 프로그램이 꺼져 있습니다'}finally{busy=0}}
-async function load(){R=await(await fetch('section?id='+cur)).json();if(splitting())P0=await(await fetch('split')).json()}
-async function go(s){cur=s;tab='cand';seen=new Set();shown=120;filt={folder:'',cam:'',only:''};await load();for(const c of R.cands)seen.add(c.id);draw();at('main').scrollTop=0}
-function draw(){
-  document.body.classList.toggle('solo',splitting())
-  const T=B.sections.reduce((a,s)=>a+S.targets[s.id],0),G=Object.values(S.picks).reduce((a,v)=>a+v.length,0)
-  at('got').textContent=`${G} / ${B.total}`;at('tot').textContent=T;at('totmsg').textContent=T==B.total?'장, 딱 맞음':T>B.total?`장, ${T-B.total}장 많음`:`장, ${B.total-T}장 모자람`;at('totmsg').className=T==B.total?'yes':'no'
-  const nav=at('nav'),y=nav.scrollTop,f=document.activeElement?.dataset?.s;nav.replaceChildren();let part=''
-  for(const s of B.sections){if(s.part!=part)make('h2',nav,{textContent:part=s.part})
-    const n=picks(s.id).length,t=S.targets[s.id],h=S.have[s.id],run=S.job.sec==s.id
-    const b=make('button',nav,{className:'s',onclick:()=>{follow=false;go(s.id)}},make('span',null,{textContent:s.name}),make('span',null,{className:'n'+(n==t?' full':n>t?' over':''),textContent:`${n} / ${t}`}),make('small',null,{textContent:run?`분석 중 ${S.job.done}/${S.job.total}`:h?`후보 ${h.cands}장`:'분석 전'}));b.dataset.s=s.id
-    b.setAttribute('aria-current',s.id==cur);if(run)make('i',b).append(make('u',null,{style:`width:${100*S.job.done/S.job.total}%`}));if(f==s.id)b.focus()}
-  nav.scrollTop=y;const J=S.job,rest=B.sections.filter(s=>!S.have[s.id]).length,A=at('runall'),dn=J.all_done+(J.sec?J.done:0),el2=J.all_t0?Date.now()/1000-J.all_t0:0
-  A.hidden=splitting()||!J.sec&&!rest;A.disabled=!!J.sec;A.className=J.sec?'num':'go';A.textContent=J.sec?`전체 ${dn}/${J.all_total}장${dn>40?`, 약 ${Math.max(1,Math.ceil(el2/dn*(J.all_total-dn)/60))}분 남음`:''}`:`남은 ${rest}개 섹션 분석`
-  body();tray();if(at('view').open)view()
+// ---------- 도구 ----------
+const NOIMG = new URLSearchParams(location.search).has('noimg')   // 사진 없이 화면만 점검할 때
+const at = name => document.querySelector('#' + name)
+function make(tag, parent, settings, ...inside) {
+  const node = document.createElement(tag)
+  for (const key in settings || {}) key == 'data' ? Object.assign(node.dataset, settings.data) : node[key] = settings[key]
+  node.append(...inside)
+  parent?.append(node)
+  return node
 }
-function body(){
-  const m=at('main'),y=m.scrollTop;if(splitting()){m.replaceChildren();splitView(m);m.scrollTop=y;return}const s=sec(),t=S.targets[cur],job=S.job.sec==cur;m.replaceChildren()
-  const h=make('div',m,{className:'head'},make('h2',null,{textContent:s.name}))
-  h.append(make('div',null,{className:'step num'},make('span',null,{textContent:'목표'}),make('button',null,{textContent:'−',ariaLabel:'목표 줄이기',onclick:()=>act({do:'target',sec:cur,n:t-1})}),make('b',null,{textContent:t}),make('button',null,{textContent:'+',ariaLabel:'목표 늘리기',onclick:()=>act({do:'target',sec:cur,n:t+1})})))
-  if(s.folders||rest0()){h.append(make('button',null,{className:S.have[cur]?'':'go',disabled:!!S.job.sec,textContent:S.have[cur]?'처음부터 다시 분석':'분석 시작',onclick:()=>{seen=new Set();tab='cand';act({do:'run',sec:cur,fresh:!!s.folders})}}))
-    if(S.have[cur]&&R.cands.length!=Math.min(want(),R.groups.length)&&!S.job.sec)h.append(make('button',null,{textContent:'바뀐 장수로 후보 다시 뽑기',onclick:()=>act({do:'run',sec:cur})}))}
-  if(B.scenes)h.append(make('button',null,{textContent:'장면 다시 나누기',disabled:!!S.job.sec,onclick:()=>act({do:'split_again'})}))
-  if(s.hint||!s.folders)make('p',h,{textContent:(s.hint||'')+(s.folders||S.have[cur]?'':'. 후보는 전체 분석이 끝난 뒤 뽑습니다. 지금도 전체 사진에서 직접 고를 수 있습니다.')})
-  if(job||(S.job.last==cur&&(S.job.error||S.job.secs))){const p=make('div',m,{className:'bar',role:'status'}),J=S.job,left=J.done?J.secs/J.done*(J.total-J.done):0
-    p.append(make('div',null,{className:'num'},make('b',null,{textContent:J.error?'분석이 멈췄습니다: '+J.error:job?`${J.done} / ${J.total}장 분석`:`${J.total}장 분석 끝`}),make('span',null,{textContent:job?`${J.note}${left?`, 약 ${Math.ceil(left)}초 남음`:''}`:`${J.secs}초 걸림. 비슷한 사진 묶음 ${R.groups.length}개에서 후보 ${R.cands.length}장`})));if(job)make('i',p).append(make('u',null,{style:`width:${100*J.done/J.total}%`}))}
-  const P=picks(),h3=make('h3',m,{},`고른 사진 ${P.length} / ${t}`);if(P.length<t&&R.cands.length&&!job)h3.append(make('button',null,{textContent:'추천으로 빈칸 채우기',onclick:()=>act({do:'fill',sec:cur})}))
-  const g=make('div',m,{className:'grid'});P.forEach((k,i)=>card(g,k,i+1));for(let i=P.length;i<t;i++)make('div',g,{className:'slot',textContent:`${i+1}번째 자리`})
-  const n=make('h3',m);for(const[id,name]of[['cand',`후보 ${R.cands.length}장`],['all','전체 사진 보기']])make('button',n,{textContent:name,ariaPressed:tab==id,className:tab==id?'go':'',onclick:()=>{tab=id;body()}})
-  if(tab=='cand'){make('small',n,{textContent:'구도와 순간이 겹치지 않게 뽑은 순서입니다.'});const c=make('div',m,{className:'grid'});let d=0
-    R.cands.forEach((x,i)=>{const e=card(c,x.id,0,x,i<t);if(!seen.has(x.id)){seen.add(x.id);e.classList.add('come');e.style.animationDelay=d++*130+'ms'}})
-    if(job)for(let i=R.cands.length;i<want();i++)make('div',c,{className:'slot',textContent:'후보를 기다리는 칸'})
-    if(!R.cands.length&&!job)make('p',c,{textContent:s.folders?'[분석 시작]을 누르면 후보가 이 자리에 하나씩 들어옵니다.':'전체 사진 보기에서 직접 고를 수 있습니다.'})
-  }else all(m)
-  m.scrollTop=y}
-const splitting=()=>!!B.scenes&&!S.split.done
-let P0=[],unfold=new Set()
-const hue=id=>id?`hsl(${B.scenes.findIndex(s=>s[0]==id)*137%360} 45% 58%)`:'#555'
-function splitView(m){const J=S.job,run=J.sec=='_sort'
-  const h=make('div',m,{className:'head'},make('h2',null,{textContent:'장면 나누기'}));if(S.split.ready&&!run)h.append(make('button',null,{className:'go',textContent:'이대로 고르기 시작',disabled:!!J.sec,onclick:async()=>{if(await act({do:'split_done'}))location.reload()}}))
-  make('p',h,{textContent:S.split.ready?'찍은 시각과 내용으로 나눈 추천입니다. 이름이 틀린 구간은 바꾸고, 두 장면이 섞인 구간은 펼쳐서 나누세요. 사진 파일은 옮기지 않습니다.':'사진이 장면별로 나뉘어 있지 않아 먼저 장면을 나눕니다. 모든 사진을 분석한 뒤 구간과 이름을 추천합니다.'})
-  if(!S.split.ready&&!run)make('button',h,{className:'go',textContent:'분석 시작',onclick:()=>act({do:'split_run'})})
-  if(run||(J.last=='_sort'&&J.error)){const p=make('div',m,{className:'bar',role:'status'}),left=J.done?J.secs/J.done*(J.total-J.done):0;p.append(make('div',null,{className:'num'},make('b',null,{textContent:J.error?'분석이 멈췄습니다: '+J.error:`${J.done} / ${J.total}장 분석`}),make('span',null,{textContent:J.error?'':`${J.note}${left>1?`, 약 ${left>90?Math.ceil(left/60)+'분':Math.ceil(left)+'초'} 남음`:''}`})));make('i',p).append(make('u',null,{style:`width:${100*J.done/J.total}%`}))}
-  if(run||!S.split.ready)return
-  const n={};for(const p of P0)n[p.scene]=(n[p.scene]||0)+p.ids.length
-  make('p',m,{style:'color:var(--dim)',textContent:B.scenes.map(([id,name])=>`${name} ${n[id]||0}`).join(', ')+(n['']?`, 쓰지 않음 ${n['']}`:'')})
-  P0.forEach((p,i)=>{const id=p.ids[0],box=make('section',m,{className:'part',style:'border-color:'+hue(p.scene)}),row=make('div',box,{className:'row'}),pick=make('select',row,{ariaLabel:`${i+1}번째 구간의 장면`,onchange:()=>act({do:'split_scene',part:id,scene:pick.value})})
-    for(const[v,t]of[...B.scenes,['','쓰지 않음']])make('option',pick,{value:v,textContent:t,selected:v==p.scene})
-    make('b',row,{textContent:p.ids.length+'장'});make('p',row,{className:'num',textContent:`${PH[id].shot} ~ ${PH[p.ids.at(-1)].shot}, ${[...new Set(p.ids.map(cam))].join('·')}`});if(!p.sure)make('span',row,{className:'ask',textContent:'확인 필요'});make('span',row,{className:'sp'})
-    const open1=unfold.has(id);make('button',row,{textContent:open1?'접기':'펼쳐서 나누기',onclick:()=>{open1?unfold.delete(id):unfold.add(id);body()}});if(i)make('button',row,{textContent:'위 구간과 합치기',onclick:()=>act({do:'split_join',part:id})})
-    const film=make('div',box,{className:'film'+(open1?' open':'')}),show=open1?p.ids:[...new Set(Array.from({length:Math.min(8,p.ids.length)},(_,j)=>p.ids[Math.round(j*(p.ids.length-1)/Math.max(1,Math.min(8,p.ids.length)-1))]))]
-    show.forEach((k,j)=>{const c=make('div',film,{},make('button',null,{className:'ph',ariaLabel:k+' 크게 보기',onclick:()=>open(k,p.ids)},pic(k)));if(open1&&j)make('button',c,{className:'cut',textContent:'여기부터 나누기',onclick:()=>{unfold.delete(id);act({do:'split_cut',part:id,id:k})}})})})
+const button = (parent, text, onclick, more) => make('button', parent, { textContent: text, onclick, data: { key: text }, ...more })
+const picture = (id, kind = 'thumb') => NOIMG ? make('span', null, { textContent: id }) : make('img', null, { src: kind + '/' + id, loading: 'lazy', alt: id, draggable: false })
+let toastTimer
+function toast(text) {
+  at('toast').textContent = text
+  at('toast').hidden = false
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => at('toast').hidden = true, 2600)
 }
-const rest0=()=>B.sections.every(s=>s.pool||S.have[s.id]),want=()=>Math.max(sec().cand_min||0,B.factor*Math.max(1,S.targets[cur]))
-function list(){let L=B.photos.map(p=>p[0]).filter(k=>filt.folder=='*'||(filt.folder?PH[k].folder==filt.folder:!sec().folders||sec().folders.includes(PH[k].folder)))
-  if(filt.cam)L=L.filter(k=>cam(k)==filt.cam);if(filt.only=='ask')L=L.filter(k=>R.info[k]?.ask.length);if(filt.only=='bad')L=L.filter(k=>R.info[k]?.bad.length);return L.sort((a,b)=>PH[a].t-PH[b].t)}
-function all(m){const f=make('div',m,{className:'top',style:'padding:0 0 12px'}),sel=(k,o,label)=>{const x=make('select',f,{ariaLabel:label,onchange:()=>{filt[k]=x.value;shown=120;body()}});for(const[v,t]of o)make('option',x,{value:v,textContent:t,selected:filt[k]==v})}
-  sel('folder',[['','이 섹션 폴더'],['*','모든 폴더'],...[...new Set(B.photos.map(p=>p[1]))].sort().map(x=>[x,x])],'폴더');sel('cam',[['','카메라 모두'],...[...new Set(Object.keys(PH).map(cam))].sort().map(x=>[x,x])],'카메라');sel('only',[['','판정 모두'],['ask','확인 필요만'],['bad','눈 감음만']],'판정')
-  const L=list();make('p',f,{textContent:`${L.length}장, 찍은 순서`});const g=make('div',m,{className:'grid dense'})
-  for(const k of L.slice(0,shown)){const c=make('div',g,{className:'c'+(where(k)?' on':'')},make('button',null,{className:'ph',ariaLabel:k+' 크게 보기',onclick:()=>open(k,L)},pic(k)));const x=R.info[k];make('div',c,{className:'t'},make('span',null,{textContent:k}),...(x?.bad.length?[make('span',null,{className:'bad',textContent:x.bad[0]})]:x?.ask.length?[make('span',null,{className:'ask',textContent:'확인 필요'})]:[]))}
-  if(shown<L.length)make('button',m,{textContent:`더 보기 (${L.length-shown}장 남음)`,style:'margin-top:14px',onclick:()=>{shown+=240;body()}})}
-function card(p,k,no,c,rec){const on=picks().includes(k),x=R.info[k],g=x&&R.groups[x.g],e=make('div',p,{className:'c'+(on?' on':'')})
-  make('button',e,{className:'ph',ariaLabel:k+' 크게 보기',onclick:()=>open(k,no?picks():R.cands.map(c=>c.id))},pic(k));if(no||rec)make('span',e,{className:'rec',textContent:no?no+'번':'추천'})
-  const t=make('div',e,{className:'t'},make('span',null,{className:'id'},make('span',null,{textContent:k}),make('span',null,{textContent:`${cam(k)} ${PH[k].shot}`})))
-  if(c)make('span',t,{textContent:c.why.join(', ')});if(x?.bad.length)make('span',t,{className:'bad',textContent:x.bad.join(', ')});if(x?.ask.length)make('span',t,{className:'ask',textContent:'확인 필요: '+x.ask.join(', ')})
-  const b=make('div',t,{className:'b'});make('button',b,{className:'p'+(on?'':' go'),textContent:on?'빼기':'고르기',onclick:()=>act(on?{do:'unpick',id:k}:{do:'pick',sec:cur,id:k})})
-  if(g?.ids.length>1)make('button',b,{textContent:`묶음 ${g.ids.length}`,title:'같은 묶음의 다른 컷 보기',onclick:()=>open(k,g.ids)});make('button',b,{textContent:cmp.includes(k)?'비교 빼기':'비교',onclick:()=>{cmp.includes(k)?cmp=cmp.filter(z=>z!=k):cmp.length<4?cmp.push(k):toast('비교는 4장까지입니다');draw()}});return e}
-function tray(){const t=at('tray');t.replaceChildren();t.hidden=!cmp.length;if(!cmp.length)return;for(const k of cmp)t.append(pic(k));make('span',t,{textContent:`${cmp.length}장`});make('button',t,{className:'go',textContent:'나란히 비교',disabled:cmp.length<2,onclick:()=>{V={mode:'cmp',ids:[...cmp],z:null};at('view').showModal();view()}});make('button',t,{textContent:'비우기',onclick:()=>{cmp=[];draw()}})}
-function open(k,L){V={mode:'one',k,L:[...L],z:null,from:picks().includes(k)?k:null};if(!at('view').open)at('view').showModal();view()}
-function view(){const T=at('vt'),W=at('vs'),D=at('vb');T.replaceChildren();W.replaceChildren();D.replaceChildren();const ids=V.mode=='cmp'?V.ids:[V.k]
-  for(const k of ids){const f=make('figure',W,{className:V.z?'z':''}),i=pic(k,V.z?'orig':'prev');f.append(i)
-    if(V.z&&!NOIMG){const r=()=>{const s=Math.min(f.clientWidth/PH[k].w,f.clientHeight/PH[k].h);i.style.transformOrigin=`${V.z[0]*100}% ${V.z[1]*100}%`;i.style.transform=`scale(${Math.max(1.5,1/s/devicePixelRatio)})`};r()}
-    f.onclick=e=>{if(e.target.closest('figcaption'))return;const b=f.getBoundingClientRect();V.z=V.z?null:[(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height];view()}
-    f.onmousemove=e=>{if(!V.z)return;const b=f.getBoundingClientRect();V.z=[(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height];for(const im of W.querySelectorAll('img'))im.style.transformOrigin=`${V.z[0]*100}% ${V.z[1]*100}%`}
-    if(V.mode=='cmp'){const x=R.info[k];const c=make('figcaption',f,{},make('span',null,{textContent:`${k} ${cam(k)}${x?.bad.length?', '+x.bad[0]:x?.ask.length?', 확인 필요':''}`}));pb(c,k)}}
-  if(V.mode=='cmp')make('p',T,{textContent:'사진을 누르면 모두 같은 위치로 확대됩니다'})
-  else{const k=V.k,x=R.info[k],g=x&&R.groups[x.g],i=V.L.indexOf(k),w=where(k);make('b',T,{textContent:k});make('p',T,{textContent:`${cam(k)} ${PH[k].shot}, ${PH[k].folder}${V.L.length>1?`, ${i+1}/${V.L.length}`:''}`})
-    if(x){const e=[...x.bad,...(x.ask.length?['확인 필요: '+x.ask.join(', ')]:[])];make('p',T,{className:e.length?'ask':'',textContent:e.join(', ')||x.good.join(', ')})}
-    make('span',T,{className:'sp'});if(w){const m=make('input',T,{type:'text',id:'memo',placeholder:'보정 업체에 전할 메모',ariaLabel:'보정 메모',value:S.memo[k]||'',onchange:()=>act({do:'memo',id:k,text:m.value})})}
-    const old=V.from&&picks().includes(V.from)?V.from:null;if(old&&old!=k&&!w)make('button',T,{className:'go',textContent:`${old} 대신 이 컷으로 교체`,onclick:async()=>{if(await act({do:'swap',sec:cur,old,id:k})){V.from=k;view()}}});pb(T,k)
-    if(g){const add=(z,label)=>{const b=make('button',null,{className:(z==k?'cur':where(z)?'on':''),ariaLabel:z,onclick:()=>{V.k=z;if(!V.L.includes(z))V.L=[...g.ids];view()}},pic(z));make('div',D,{},label,b)}
-      const best=g.rep;g.ids.forEach(z=>add(z,z==best?'대표':where(z)?'고름':R.info[z].bad.length?'눈 감음':'\u00a0'));g.twin.forEach(z=>add(z,'다른 카메라(추정)'));if(g.ids.length>1)make('button',T,{textContent:'묶음 나란히',onclick:()=>{const s=[...g.ids].sort((a,b)=>R.info[b].score-R.info[a].score).filter(z=>z!=k);V={mode:'cmp',ids:[k,...s].slice(0,4),z:null,back:V};view()}})}}
-  make('button',T,{textContent:V.back?'돌아가기':'닫기',onclick:back});D.querySelector('.cur')?.scrollIntoView({inline:'center',block:'nearest'})}
-function pb(p,k){if(splitting())return;const w=where(k),here=w==cur;make('button',p,{className:w?'':'go',textContent:here?'빼기':w?`'${B.sections.find(s=>s.id==w).name}'에서 옮겨 오기`:'고르기',onclick:()=>act(here?{do:'unpick',id:k}:{do:'pick',sec:cur,id:k})})}
-function back(){if(V?.back){V=V.back;view()}else at('view').close()}
-at('runall').onclick=()=>{follow=true;act({do:'runall'})}
-at('view').oncancel=e=>{e.preventDefault();back()}
-document.onkeydown=e=>{if(!at('view').open||V.mode!='one'||e.target.tagName=='INPUT')return;const i=V.L.indexOf(V.k);if(e.key=='ArrowRight'||e.key=='ArrowLeft'){const k=V.L[i+(e.key=='ArrowRight'?1:-1)];if(k){V.k=k;V.z=null;view()}e.preventDefault()}else if(e.key==' '&&e.target.tagName!='BUTTON'){e.preventDefault();act(where(V.k)==cur?{do:'unpick',id:V.k}:{do:'pick',sec:cur,id:V.k})}}
-;(async()=>{B=await(await fetch('boot')).json();for(const[id,folder,c,shot,t,w,h]of B.photos)PH[id]={folder,cam:c,shot,t,w,h};cur=(B.sections.find(s=>s.folders)||B.sections[0]).id;await pull();follow=!!S.job.sec;for(const c of R.cands)seen.add(c.id);setInterval(pull,700)})()
-</script></html>
+
+// ---------- 상태 ----------
+let B, S = {}, R = { cands: [], info: {}, groups: [] }   // 처음 자료, 서버 상태, 지금 장면의 분석 결과
+let PH = {}, ALBUM = {}, PARTS = []                      // 사진 정보, 고른 사진의 판정, 장면 나누기 구간
+let mode = 'scene', cur = '', tab = 'cand', compare = [], arrived = new Set(), shown = 120, follow = false, stamped = null
+let filter = { folder: '', cam: '', only: '' }, unfold = new Set()
+let V = null                                             // 크게 보기
+
+const scene = (id = cur) => B.sections.find(s => s.id == id)
+const picks = (id = cur) => S.picks[id] || []
+const sceneOf = photo => Object.keys(S.picks).find(id => S.picks[id].includes(photo))
+const camera = id => B.names[PH[id].cam] || PH[id].cam || '카메라 모름'
+const ratio = id => PH[id].w / PH[id].h
+const splitting = () => !!B.scenes && !S.split.done
+const allAnalyzed = () => B.sections.every(s => s.pool || S.have[s.id])
+const wanted = () => Math.max(scene().cand_min || 0, B.factor * Math.max(1, S.targets[cur]))
+const problems = x => x ? [...x.bad, ...(x.ask.length ? ['확인 필요: ' + x.ask.join(', ')] : [])] : []
+
+async function act(message) {
+  try {
+    const reply = await (await fetch('act', { method: 'POST', body: JSON.stringify(message) })).json()
+    if (reply.error || reply.msg) toast(reply.error || reply.msg)
+    await pull()
+    return !reply.error
+  } catch {
+    toast('저장하지 못했습니다. 프로그램이 꺼져 있으면 "선택화면 열기"로 다시 켜세요.')
+    return false
+  }
+}
+let pulling = false
+async function pull() {
+  if (pulling) return new Promise(done => setTimeout(() => done(pull()), 60))
+  pulling = true
+  try {
+    const fresh = await (await fetch('state?rev=' + (S.rev || 0))).json()
+    if (fresh.picks) {
+      S = fresh
+      const running = S.job.sec
+      if (follow && running && running != '_sort' && running != cur) await go(running)
+      else { await load(); draw() }
+      if (!running) follow = false
+    }
+    at('saved').textContent = S.saved ? `${S.saved} 저장됨` : '고르면 자동으로 저장됩니다'
+  } catch {
+    at('saved').textContent = '연결이 끊겼습니다. "선택화면 열기"로 다시 켜세요.'
+  } finally { pulling = false }
+}
+async function load() {
+  R = await (await fetch('section?id=' + cur)).json()
+  if (splitting()) PARTS = await (await fetch('split')).json()
+  if (mode == 'album') ALBUM = await (await fetch('album')).json()
+}
+async function go(id) {
+  cur = id; mode = 'scene'; tab = 'cand'; shown = 120; filter = { folder: '', cam: '', only: '' }
+  await load()
+  arrived = new Set(R.cands.map(c => c.id))
+  draw()
+  at('main').scrollTop = 0
+}
+async function show(next) {
+  mode = next
+  await load()
+  draw()
+  at('main').scrollTop = 0
+}
+const pick = id => { stamped = id; return act({ do: 'pick', sec: cur, id }) }
+const unpick = id => act({ do: 'unpick', id })
+
+// ---------- 틀 ----------
+function draw() {
+  const focused = document.activeElement?.dataset, main = at('main'), y = main.scrollTop
+  document.body.classList.toggle('wide', splitting() || mode == 'album')
+  drawHeader(); drawNav()
+  main.replaceChildren()
+  splitting() ? drawSplit(main) : mode == 'album' ? drawAlbum(main) : drawScene(main)
+  main.scrollTop = y
+  drawTray()
+  if (at('view').open) drawView()
+  else if (focused?.key) [...document.querySelectorAll('[data-key]')].find(n => n.dataset.key == focused.key && n.dataset.id == focused.id)?.focus({ preventScroll: true })
+  stamped = null
+}
+function drawHeader() {
+  const goal = B.sections.reduce((sum, s) => sum + S.targets[s.id], 0), got = Object.values(S.picks).reduce((sum, v) => sum + v.length, 0), off = goal - B.total
+  at('got').textContent = `${got} / ${B.total}`
+  at('sum').textContent = `목표 합계 ${goal}장` + (off ? off > 0 ? `, ${off}장 많음` : `, ${-off}장 모자람` : '')
+  at('sum').className = 'num ' + (off ? 'warn' : 'soft')
+  const modes = at('modes')
+  modes.replaceChildren()
+  modes.hidden = splitting()
+  button(modes, '장면별로 고르기', () => show('scene'), { ariaPressed: mode == 'scene' })
+  button(modes, '고른 사진 모아보기', () => show('album'), { ariaPressed: mode == 'album' })
+  const J = S.job, rest = B.sections.filter(s => !S.have[s.id]).length, run = at('runall'), done = J.all_done + (J.sec ? J.done : 0), spent = Date.now() / 1000 - J.all_t0
+  run.hidden = splitting() || !J.sec && !rest
+  run.disabled = !!J.sec
+  run.className = J.sec ? 'num' : 'go'
+  run.textContent = J.sec ? `${done} / ${J.all_total}장 분석` + (done > 40 ? `, 약 ${Math.max(1, Math.ceil(spent / done * (J.all_total - done) / 60))}분 남음` : '') : `남은 ${rest}개 장면 분석`
+}
+function drawNav() {
+  const nav = at('nav'), y = nav.scrollTop, x = nav.scrollLeft
+  let part = ''
+  nav.replaceChildren()
+  for (const s of B.sections) {
+    if (s.part != part) make('h2', nav, { textContent: part = s.part })
+    const n = picks(s.id).length, goal = S.targets[s.id], have = S.have[s.id], running = S.job.sec == s.id
+    const row = make('button', nav, { onclick: () => { follow = false; go(s.id) }, data: { key: 'scene', id: s.id } },
+      make('span', null, { className: 'line' }, make('span', null, { textContent: s.name }), make('span', null, { className: 'num ' + (n > goal ? 'warn' : 'soft'), textContent: `${n}/${goal}` })))
+    row.setAttribute('aria-current', s.id == cur && mode == 'scene')
+    if (running) make('span', row, { className: 'gauge' }, make('u', null, { style: `width:${100 * S.job.done / (S.job.total || 1)}%` }))
+    else if (have || n) { const cells = make('span', row, { className: 'cells' }); for (let i = 0; i < Math.max(goal, n); i++) make('i', cells, { className: i < n ? 'in' : '' }) }
+    else make('small', row, { className: 'soft', textContent: '분석 전' })
+  }
+  nav.scrollTop = y; nav.scrollLeft = x
+}
+function progress(parent, J, text) {
+  const box = make('div', parent, { className: 'bar', role: 'status' }), left = J.done ? J.secs / J.done * (J.total - J.done) : 0
+  const wait = left > 90 ? `약 ${Math.ceil(left / 60)}분 남음` : left > 1 ? `약 ${Math.ceil(left)}초 남음` : ''
+  make('div', box, { className: 'num' }, make('b', null, { textContent: J.error ? '분석이 멈췄습니다: ' + J.error : `${J.total}장 중 ${J.done}장 분석` }), make('span', null, { className: 'soft', textContent: J.error ? '' : [text, wait].filter(Boolean).join(', ') }))
+  make('span', box, { className: 'gauge' }, make('u', null, { style: `width:${100 * J.done / (J.total || 1)}%` }))
+}
+
+// ---------- 장면별로 고르기 ----------
+function drawScene(main) {
+  const s = scene(), goal = S.targets[cur], J = S.job, running = J.sec == cur, P = picks()
+  const head = make('div', main, { className: 'head' }, make('h2', null, { textContent: s.name }))
+  const step = make('div', head, { className: 'goal num' }, make('span', null, { className: 'soft', textContent: '목표' }))
+  button(step, '−', () => act({ do: 'target', sec: cur, n: goal - 1 }), { ariaLabel: '목표 줄이기' })
+  make('b', step, { textContent: goal })
+  button(step, '+', () => act({ do: 'target', sec: cur, n: goal + 1 }), { ariaLabel: '목표 늘리기' })
+  if (R.cands.length && !running) button(head, '한 장씩 보며 고르기', startRun, { className: 'go' })
+  const canRun = s.folders || allAnalyzed(), analyze = fresh => { if (fresh) arrived = new Set(); tab = 'cand'; act({ do: 'run', sec: cur, fresh: fresh && !!s.folders }) }
+  if (canRun && !S.have[cur]) button(head, '분석 시작', () => analyze(true), { className: 'go', disabled: !!J.sec })
+  else if (canRun || B.scenes) {
+    const list = make('div', make('details', head, { className: 'more' }, make('summary', null, { textContent: '다시 하기' })))
+    if (canRun && R.cands.length != Math.min(wanted(), R.groups.length)) button(list, '바뀐 목표로 후보 다시 뽑기', () => analyze(false), { disabled: !!J.sec })
+    if (canRun) button(list, '이 장면 처음부터 분석', () => analyze(true), { disabled: !!J.sec })
+    if (B.scenes) button(list, '장면 다시 나누기', () => act({ do: 'split_again' }), { disabled: !!J.sec })
+  }
+  const later = s.folders || S.have[cur] ? '' : '후보는 모든 장면을 분석한 뒤에 뽑습니다. 지금은 전체 사진에서 직접 고를 수 있습니다.'
+  if (s.hint || later) make('p', head, { textContent: [s.hint, later].filter(Boolean).join('. ') })
+  if (running || J.last == cur && J.error) progress(main, J, J.note)
+
+  const title = make('h3', main, {}, `고른 사진 ${P.length} / ${goal}`)
+  if (P.length < goal && R.cands.length && !running) button(title, '추천으로 빈칸 채우기', () => act({ do: 'fill', sec: cur }))
+  const mine = make('div', main, { className: 'flow small' })
+  P.forEach((id, i) => shot(mine, id, { number: i + 1, list: P }))
+  for (let i = P.length; i < goal; i++) make('div', mine, { className: 'empty num', textContent: i + 1 })
+
+  const tabs = make('h3', main), group = make('div', tabs, { className: 'modes', role: 'group', ariaLabel: '사진 범위' })
+  button(group, `후보 ${R.cands.length}장`, () => { tab = 'cand'; draw() }, { ariaPressed: tab == 'cand' })
+  button(group, '전체 사진', () => { tab = 'all'; draw() }, { ariaPressed: tab == 'all' })
+  if (tab == 'all') return drawAll(main)
+  const flow = make('div', main, { className: 'flow' + (running ? ' wait' : '') }), ids = R.cands.map(c => c.id)
+  let delay = 0
+  for (const c of R.cands) {
+    const node = shot(flow, c.id, { number: P.indexOf(c.id) + 1, list: ids, big: true })
+    if (!arrived.has(c.id)) { arrived.add(c.id); node.classList.add('come'); node.style.animationDelay = delay++ * 130 + 'ms' }
+  }
+  if (running) for (let i = R.cands.length; i < wanted(); i++) make('div', flow, { className: 'empty', textContent: '후보 자리' })
+  else if (!R.cands.length) make('p', flow, { className: 'soft', textContent: canRun ? '[분석 시작]을 누르면 후보가 여기에 하나씩 들어옵니다.' : '[전체 사진]에서 직접 고를 수 있습니다.' })
+}
+function shot(parent, id, { number, list, big }) {
+  const x = R.info[id], g = x && R.groups[x.g], picked = picks().includes(id)
+  const node = make('div', parent, { className: 'shot' + (picked && big ? ' in' : ''), style: `--r:${ratio(id)}` })
+  make('button', node, { className: 'photo', ariaLabel: id + ' 크게 보기', onclick: () => openPhoto(id, list), data: { key: 'photo', id } }, picture(id, big ? 'prev' : 'thumb'))
+  if (number) make('span', node, { className: 'seal num' + (stamped == id ? ' press' : ''), textContent: number, ariaLabel: number + '번으로 고름' })
+  const foot = make('div', node, { className: 'foot' })
+  if (big) {
+    button(foot, picked ? '빼기' : '고르기', () => picked ? unpick(id) : pick(id), { className: picked ? 'off' : 'go', data: { key: 'pick', id } })
+    if (g?.ids.length > 1) button(foot, `비슷한 ${g.ids.length}장`, () => openPhoto(id, g.ids), { data: { key: 'group', id } })
+    button(foot, compare.includes(id) ? '비교에서 빼기' : '비교', () => toggleCompare(id), { data: { key: 'compare', id } })
+    const trouble = problems(x)
+    if (trouble.length) make('span', foot, { className: 'note ' + (x.bad.length ? 'red' : 'warn'), textContent: trouble.join('. ') })
+  } else button(foot, '빼기', () => unpick(id), { className: 'off', data: { key: 'pick', id } })
+  return node
+}
+function toggleCompare(id) {
+  if (compare.includes(id)) compare = compare.filter(x => x != id)
+  else if (compare.length < 4) compare.push(id)
+  else toast('비교는 4장까지 할 수 있습니다')
+  draw()
+}
+function drawAll(main) {
+  const tools = make('div', main, { className: 'tools' })
+  const select = (key, label, options) => { const node = make('select', tools, { ariaLabel: label, onchange: () => { filter[key] = node.value; shown = 120; draw() } }); for (const [value, text] of options) make('option', node, { value, textContent: text, selected: filter[key] == value }) }
+  select('folder', '폴더', [['', '이 장면의 폴더'], ['*', '모든 폴더'], ...[...new Set(B.photos.map(p => p[1]))].sort().map(f => [f, f])])
+  select('cam', '카메라', [['', '모든 카메라'], ...[...new Set(Object.keys(PH).map(camera))].sort().map(c => [c, c])])
+  select('only', '판정', [['', '모든 판정'], ['ask', '확인 필요만'], ['bad', '눈 감음만']])
+  const inFolder = id => filter.folder == '*' || (filter.folder ? PH[id].folder == filter.folder : !scene().folders || scene().folders.includes(PH[id].folder))
+  const list = Object.keys(PH).filter(id => inFolder(id) && (!filter.cam || camera(id) == filter.cam) && (!filter.only || R.info[id]?.[filter.only].length)).sort((a, b) => PH[a].t - PH[b].t)
+  make('span', tools, { className: 'soft num', textContent: `${list.length}장, 찍은 순서` })
+  const flow = make('div', main, { className: 'flow small' })
+  for (const id of list.slice(0, shown)) {
+    const x = R.info[id], home = sceneOf(id), node = make('div', flow, { className: 'shot' + (home ? ' in' : ''), style: `--r:${ratio(id)}` })
+    make('button', node, { className: 'photo', ariaLabel: id + ' 크게 보기', onclick: () => openPhoto(id, list), data: { key: 'photo', id } }, picture(id))
+    if (x?.bad.length || x?.ask.length) make('div', node, { className: 'foot ' + (x.bad.length ? 'red' : 'warn'), textContent: x.bad[0] || '확인 필요' })
+  }
+  if (shown < list.length) button(main, `${list.length - shown}장 더 보기`, () => { shown += 240; draw() }, { style: 'margin-top:18px' })
+}
+
+// ---------- 고른 사진 모아보기 ----------
+function drawAlbum(main) {
+  const total = Object.values(S.picks).reduce((n, v) => n + v.length, 0)
+  make('div', main, { className: 'head' }, make('h2', null, { textContent: '고른 사진 모아보기' }), make('p', null, { textContent: total ? '업체에 보낼 순서 그대로입니다. 같은 장면 안에서 앞뒤로 옮길 수 있습니다.' : '아직 고른 사진이 없습니다. [장면별로 고르기]에서 골라 주세요.' }))
+  for (const s of B.sections) {
+    const P = picks(s.id), left = S.targets[s.id] - P.length
+    if (!P.length && left <= 0) continue
+    const title = make('h3', main, {}, s.name, make('small', null, { className: 'num', textContent: `${P.length} / ${S.targets[s.id]}` }))
+    button(title, left > 0 ? `${left}장 더 고르기` : left < 0 ? `${-left}장 줄이기` : '이 장면 열기', () => go(s.id), { data: { key: 'open', id: s.id }, className: left ? 'go' : '' })
+    const flow = make('div', main, { className: 'flow album' })
+    P.forEach((id, i) => {
+      const node = make('div', flow, { className: 'shot', style: `--r:${ratio(id)}` })
+      make('button', node, { className: 'photo', ariaLabel: `${s.name} ${i + 1}번 ${id} 크게 보기`, onclick: async () => { cur = s.id; await load(); openPhoto(id, P) }, data: { key: 'photo', id } }, picture(id))
+      make('span', node, { className: 'seal num', textContent: i + 1 })
+      const foot = make('div', node, { className: 'foot' })
+      if (P.length > 1) {
+        button(foot, '앞으로', () => act({ do: 'order', sec: s.id, id, to: i - 1 }), { disabled: !i, data: { key: 'before', id } })
+        button(foot, '뒤로', () => act({ do: 'order', sec: s.id, id, to: i + 1 }), { disabled: i == P.length - 1, data: { key: 'after', id } })
+      }
+      if (S.memo[id]) make('span', foot, { className: 'note', textContent: '메모: ' + S.memo[id] })
+      if (ALBUM[id]?.bad.length) make('span', foot, { className: 'note red', textContent: ALBUM[id].bad.join(', ') })
+    })
+  }
+}
+
+// ---------- 장면 나누기 ----------
+const hue = id => id ? `hsl(${B.scenes.findIndex(s => s[0] == id) * 137 % 360} 38% 52%)` : 'var(--line)'
+function drawSplit(main) {
+  const J = S.job, running = J.sec == '_sort', ready = S.split.ready && !running
+  const head = make('div', main, { className: 'head' }, make('h2', null, { textContent: '장면 나누기' }))
+  if (ready) button(head, '이대로 고르기 시작', async () => { if (await act({ do: 'split_done' })) location.reload() }, { className: 'go', disabled: !!J.sec })
+  else if (!running) button(head, '분석 시작', () => act({ do: 'split_run' }), { className: 'go' })
+  make('p', head, { textContent: S.split.ready ? '찍은 시각과 내용으로 나눈 추천입니다. 이름이 틀린 구간은 바꾸고, 두 장면이 섞인 구간은 펼쳐서 나누세요. 사진 파일은 옮기지 않습니다.' : '사진이 장면별로 나뉘어 있지 않아 먼저 장면을 나눕니다. 모든 사진을 분석한 뒤 구간과 이름을 추천합니다.' })
+  if (running || J.last == '_sort' && J.error) progress(main, J, J.note)
+  if (!ready) return
+  const count = {}
+  for (const p of PARTS) count[p.scene] = (count[p.scene] || 0) + p.ids.length
+  make('p', main, { className: 'soft', textContent: [...B.scenes, ['', '쓰지 않음']].filter(([id]) => count[id]).map(([id, name]) => `${name} ${count[id]}장`).join(', ') })
+  PARTS.forEach((p, i) => {
+    const first = p.ids[0], open = unfold.has(first), box = make('section', main, { className: 'part', style: 'border-color:' + hue(p.scene) }), tools = make('div', box, { className: 'tools' })
+    const name = make('select', tools, { ariaLabel: `${i + 1}번째 구간의 장면`, onchange: () => act({ do: 'split_scene', part: first, scene: name.value }) })
+    for (const [value, text] of [...B.scenes, ['', '쓰지 않음']]) make('option', name, { value, textContent: text, selected: value == p.scene })
+    make('b', tools, { textContent: p.ids.length + '장' })
+    make('span', tools, { className: 'soft num', textContent: `${PH[first].shot} ~ ${PH[p.ids.at(-1)].shot}, ${[...new Set(p.ids.map(camera))].join('와 ')}` })
+    if (!p.sure) make('span', tools, { className: 'warn', textContent: '확인 필요' })
+    button(tools, open ? '접기' : '펼쳐서 나누기', () => { open ? unfold.delete(first) : unfold.add(first); draw() }, { className: 'push', data: { key: 'unfold', id: first } })
+    if (i) button(tools, '위 구간과 합치기', () => act({ do: 'split_join', part: first }))
+    const n = Math.min(8, p.ids.length), film = make('div', box, { className: 'film' + (open ? ' open' : '') })
+    const sample = open ? p.ids : [...new Set(Array.from({ length: n }, (_, j) => p.ids[Math.round(j * (p.ids.length - 1) / Math.max(1, n - 1))]))]
+    sample.forEach((id, j) => {
+      const cell = make('div', film, {}, make('button', null, { className: 'photo', ariaLabel: id + ' 크게 보기', onclick: () => openPhoto(id, p.ids) }, picture(id)))
+      if (open && j) button(cell, '여기부터 나누기', () => { unfold.delete(first); act({ do: 'split_cut', part: first, id }) }, { className: 'cut' })
+    })
+  })
+}
+
+// ---------- 비교 ----------
+function drawTray() {
+  const tray = at('tray')
+  tray.replaceChildren()
+  tray.hidden = !compare.length || splitting()
+  if (tray.hidden) return
+  for (const id of compare) tray.append(picture(id))
+  button(tray, `${compare.length}장 나란히 비교`, () => openView({ kind: 'compare', ids: [...compare] }), { className: 'go', disabled: compare.length < 2 })
+  button(tray, '비우기', () => { compare = []; draw() })
+}
+
+// ---------- 크게 보기 ----------
+function openView(v) { V = { zoom: null, ...v }; if (!at('view').open) { at('view').showModal(); at('view').focus() } drawView() }
+const openPhoto = (id, list) => openView({ kind: 'one', id, list: [...list], from: picks().includes(id) ? id : null })
+function startRun() {   // 후보를 한 장씩 넘기며 고른다. 아직 고르지 않은 첫 후보부터
+  const list = R.cands.map(c => c.id)
+  openView({ kind: 'one', run: true, id: list.find(id => !picks().includes(id)) || list[0], list, undo: [] })
+}
+function closeView() { if (V?.back) { V = V.back; drawView() } else { at('view').close(); draw() } }
+function step(by) {
+  const next = V.list[V.list.indexOf(V.id) + by]
+  if (next) V.id = next, V.over = false
+  else if (V.run && by > 0) V.over = true
+  V.zoom = null
+  drawView()
+}
+async function choose() {
+  const id = V.id, here = sceneOf(id) == cur
+  if (V.over || !await (here ? unpick(id) : pick(id))) return
+  if (!V?.run) return
+  V.undo.push(id)
+  if (!here) { if (picks().length == S.targets[cur]) toast(`목표 ${S.targets[cur]}장을 다 골랐습니다. 더 보고 바꿔도 됩니다.`); step(1) }
+}
+async function undo() {
+  const id = V.undo?.pop()
+  if (!id) return
+  await (sceneOf(id) == cur ? unpick(id) : pick(id))
+  V.id = id; V.over = false
+  drawView()
+}
+function compareGroup() {
+  const g = R.groups[R.info[V.id].g], rest = g.ids.filter(id => id != V.id).sort((a, b) => R.info[b].score - R.info[a].score)
+  openView({ kind: 'compare', ids: [V.id, ...rest].slice(0, 4), back: V })
+}
+function stage(id) {
+  const box = at('vstage'), node = make('figure', box, { className: V.zoom ? 'z' : '' }), image = picture(id, V.zoom ? 'orig' : 'prev')
+  const point = e => { const r = node.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height] }
+  const origin = () => { for (const i of box.querySelectorAll('img')) i.style.transformOrigin = V.zoom.map(v => v * 100 + '%').join(' ') }
+  node.append(image)
+  if (V.zoom && !NOIMG) { const fit = Math.min(node.clientWidth / PH[id].w, node.clientHeight / PH[id].h); image.style.transform = `scale(${Math.max(1.5, 1 / fit / devicePixelRatio)})`; origin() }
+  node.onclick = e => { if (e.target.closest('figcaption')) return; V.zoom = V.zoom ? null : point(e); drawView() }
+  node.onmousemove = e => { if (V.zoom) { V.zoom = point(e); origin() } }
+  return node
+}
+function pickButton(parent, id, more) {
+  if (splitting()) return
+  const home = sceneOf(id), here = home == cur
+  return button(parent, here ? '빼기' : home ? `'${scene(home).name}'에서 옮겨 오기` : '고르기', () => V.kind == 'one' ? choose() : here ? unpick(id) : pick(id), { className: here ? 'off' : home ? '' : 'go', ...more })
+}
+const hintKey = (node, key) => node && make('kbd', node, { textContent: key })
+function drawView() {
+  const top = at('vtop'), box = at('vstage'), strip = at('vstrip'), bar = at('vact')
+  const typing = document.activeElement?.id == 'memo' ? document.activeElement.value : null
+  for (const node of [top, box, strip, bar]) node.replaceChildren()
+  if (V.kind == 'compare') {
+    make('b', top, { textContent: '나란히 비교' })
+    make('span', top, { className: 'soft', textContent: '사진을 누르면 모두 같은 자리가 확대됩니다' })
+    for (const id of V.ids) { const caption = make('figcaption', stage(id)), x = R.info[id]; pickButton(caption, id); make('span', caption, { className: x?.bad.length ? 'red' : x?.ask.length ? 'warn' : '', textContent: [camera(id), x?.bad[0] || (x?.ask.length ? '확인 필요' : '')].filter(Boolean).join(', ') }) }
+    return button(top, V.back ? '돌아가기' : '닫기', closeView, { className: 'push' })
+  }
+  const id = V.id, x = R.info[id], g = x && R.groups[x.g], place = V.list.indexOf(id) + 1
+  if (!splitting()) { make('b', top, { textContent: scene().name }); make('span', top, { className: 'num', textContent: `${picks().length} / ${S.targets[cur]} 고름` }) }
+  make('span', top, { className: 'soft num', textContent: `${V.list.length}장 중 ${place}번째` })
+  if (V.over) {
+    const i = B.sections.findIndex(s => s.id == cur), next = B.sections.slice(i + 1).find(s => S.have[s.id]?.cands), left = S.targets[cur] - picks().length
+    const panel = make('div', box, { className: 'done' }, make('b', null, { textContent: '이 장면의 후보를 다 봤습니다' }), make('span', null, { textContent: left > 0 ? `${left}장을 더 골라야 합니다.` : left < 0 ? `목표보다 ${-left}장 많습니다.` : `목표 ${S.targets[cur]}장을 다 골랐습니다.` }))
+    const row = make('div', panel, { className: 'act' })
+    if (next) button(row, `다음 장면: ${next.name}`, async () => { await go(next.id); startRun() }, { className: 'go' })
+    else button(row, '고른 사진 모아보기', () => { V = null; at('view').close(); show('album') }, { className: 'go' })
+    button(row, '처음부터 다시 보기', () => { V.id = V.list[0]; V.over = false; drawView() })
+    return button(top, '닫기', closeView, { className: 'push' })
+  }
+  stage(id)
+  if (sceneOf(id)) make('span', box, { className: 'seal num', style: 'top:14px;right:26px', textContent: S.picks[sceneOf(id)].indexOf(id) + 1 })
+  make('span', top, { className: 'soft num', textContent: `${id}, ${camera(id)} ${PH[id].shot}` })
+  const trouble = problems(x)
+  if (x) make('span', top, { className: trouble.length ? x.bad.length ? 'red' : 'warn' : 'soft', textContent: trouble.join('. ') || x.good.join(', ') })
+  button(top, '닫기', closeView, { className: 'push' })
+  if (g) {
+    const add = (other, label) => make('div', strip, {}, label, make('button', null, { className: other == id ? 'cur' : sceneOf(other) ? 'in' : '', ariaLabel: `비슷한 사진 ${other}`, onclick: () => { if (!V.list.includes(other)) V.run ? V.list.splice(V.list.indexOf(id) + 1, 0, other) : V.list = [...g.ids, ...g.twin]; V.id = other; V.zoom = null; drawView() } }, picture(other)))
+    if (g.ids.length > 1) for (const other of g.ids) add(other, sceneOf(other) ? '고름' : other == g.rep ? '추천' : R.info[other].bad.length ? '눈 감음' : '\u00a0')
+    for (const other of g.twin) add(other, '다른 카메라')
+  }
+  hintKey(button(bar, '이전', () => step(-1), { disabled: place == 1 }), '←')
+  hintKey(pickButton(bar, id, { className: 'main ' + (sceneOf(id) == cur ? 'off' : 'go') }), '스페이스')
+  hintKey(button(bar, V.run ? '넘기기' : '다음', () => step(1), { disabled: !V.run && place == V.list.length }), '→')
+  if (V.undo?.length) hintKey(button(bar, '방금 한 것 되돌리기', undo), 'Z')
+  const old = V.from && picks().includes(V.from) ? V.from : null
+  if (old && old != id && !sceneOf(id)) button(bar, `${picks().indexOf(old) + 1}번을 이 사진으로 교체`, async () => { if (await act({ do: 'swap', sec: cur, old, id })) { V.from = id; drawView() } })
+  if (g?.ids.length > 1) hintKey(button(bar, '비슷한 사진 비교', compareGroup), 'C')
+  if (sceneOf(id)) { const memo = make('input', bar, { type: 'text', id: 'memo', placeholder: '보정 업체에 전할 메모', ariaLabel: '보정 업체에 전할 메모', value: typing ?? S.memo[id] ?? '', onchange: () => act({ do: 'memo', id, text: memo.value }) }); if (typing != null) memo.focus() }
+  strip.querySelector('.cur')?.scrollIntoView({ inline: 'center', block: 'nearest' })
+}
+at('view').oncancel = e => { e.preventDefault(); closeView() }
+document.onkeydown = e => {
+  if (!at('view').open || V.kind != 'one' || e.target.tagName == 'INPUT' || e.metaKey || e.ctrlKey || e.altKey) return
+  const does = { ArrowRight: () => step(1), ArrowLeft: () => step(-1), ' ': choose, z: undo, 'ㅋ': undo, c: () => R.groups[R.info[V.id]?.g]?.ids.length > 1 && compareGroup() }
+  does['ㅊ'] = does.c
+  const run = does[e.key.length == 1 ? e.key.toLowerCase() : e.key]
+  if (!run || e.key == ' ' && (V.over || e.target.tagName == 'BUTTON')) return
+  e.preventDefault()
+  if (!e.repeat || e.key.startsWith('Arrow')) run()
+}
+
+// ---------- 시작 ----------
+at('runall').onclick = () => { follow = true; act({ do: 'runall' }) }
+;(async () => {
+  B = await (await fetch('boot')).json()
+  for (const [id, folder, cam, shot, t, w, h] of B.photos) PH[id] = { folder, cam, shot, t, w, h }
+  cur = (B.sections.find(s => s.folders) || B.sections[0]).id
+  await pull()
+  follow = !!S.job.sec
+  for (const c of R.cands) arrived.add(c.id)
+  setInterval(pull, 700)
+})()
+</script>
+</html>

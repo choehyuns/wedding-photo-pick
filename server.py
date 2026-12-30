@@ -197,6 +197,11 @@ def show_split(rest, query):
     with L: return Reply.data(SPLIT["parts"])
 
 
+def show_album(rest, query):
+    """고른 사진들의 판정만 모아서."""
+    with L: return Reply.data({k: {"bad": info["bad"], "ask": info["ask"]} for sec, v in STATE["picks"].items() for k in v if (info := RES.get(sec, {}).get("info", {}).get(k))})
+
+
 def receive(sent):
     with L: return Reply.data(act(sent))
 
@@ -214,7 +219,7 @@ def main():
     if show and (address := already_open()): webbrowser.open(address); return
     saved = WORK / "key"
     if not saved.exists(): saved.write_text(secrets.token_hex(16))
-    pages = {"": show_screen, "boot": show_boot, "state": show_state, "section": show_section, "split": show_split} | {size: photo_page(size) for size in ("orig", "prev", "thumb")}
+    pages = {"": show_screen, "boot": show_boot, "state": show_state, "section": show_section, "split": show_split, "album": show_album} | {size: photo_page(size) for size in ("orig", "prev", "thumb")}
     server, address = Site(saved.read_text(), pages, receive).open(preferred=8780)
     (WORK / "url.txt").write_text(address)
     print(f"선택 화면: {address}", flush=True)
