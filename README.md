@@ -1,5 +1,11 @@
 # 💍 wedding-photo-pick
 
+> **English**
+>
+> Helps you choose which wedding photos to send for retouching. It groups similar shots and narrows thousands of photos down to a short list of candidates, and you make the final pick in the browser.
+>
+> In one real wedding: 4,235 photos → about 950 groups → about 240 candidates → 80 picks. Analysis runs on your own computer and originals are only read and copied. Works on macOS and Windows. The app and the docs below are in Korean.
+
 사진은 수천 장인데 보정은 80장까지. **그 80장을 고르는 일을 거들어 주는 도구**입니다.
 
 ```text
